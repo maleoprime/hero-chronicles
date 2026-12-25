@@ -165,8 +165,8 @@ function viewFoes(){
     return `<div class="card foe" style="--c:${F.color}"><div class="face">${F.icon}</div><div><b>${F.name}</b><div class="voice">«${F.voice}»</div>${dead?`<div style="color:var(--good);font-weight:600">🏆 Повержен</div><button class="btn sm" data-a="round" data-id="${f.id}" style="margin-top:6px">Он вернётся: раунд ${f.round+1}</button>`:`<div class="hp"><i style="width:${f.hp/f.max*100}%"></i><span>HP ${f.hp} / ${f.max}</span></div>`}<div class="muted" style="margin-top:4px">Раунд ${f.round}</div><ul class="weap">${F.weapons.map(w=>`<li>${w}</li>`).join('')}</ul></div></div>`; }).join(''); }
 function viewShop(){
   const items=S.shop.map(i=>`<div class="item"><div class="ic">${esc(i.icon)}</div><div>${esc(i.name)}</div><div class="pr">${i.price} 🪙</div><button class="btn sm ${S.hero.gold>=i.price?'main':''}" data-a="buy" data-id="${i.id}">${S.hero.gold>=i.price?'Взять':'Не хватает '+(i.price-S.hero.gold)}</button></div>`).join('');
-  const bag=S.bag.length?S.bag.map(b=>`<div class="task" style="--c:var(--gold)"><div style="font-size:24px">${esc(b.icon)}</div><div class="tm"><div class="tn">${esc(b.name)}</div></div><button class="btn sm main" data-a="use" data-id="${b.id}">Получить</button></div>`).join(''):'<div class="empty">Сумка пуста.</div>';
-  return `${hud()}<div class="sec"><h3>🎒 Сумка</h3></div>${bag}<div class="sec"><h3>🎁 Лавка наград</h3><small>за монеты</small></div><div class="shop">${items}</div><button class="btn wide" data-a="newrew">＋ Своя награда</button>`; }
+  const bag=S.bag.length?S.bag.map(b=>`<div class="task" style="--c:var(--gold)"><div style="font-size:24px">${esc(b.icon)}</div><div class="tm"><div class="tn">${esc(b.name)}</div></div><button class="btn sm main" data-a="use" data-id="${b.id}">Получить</button></div>`).join(''):'<div class="empty">Корзина пуста. Возьми награду в лавке, и она будет ждать здесь, пока не захочешь ею воспользоваться.</div>';
+  return `${hud()}<div class="sec"><h3>🧺 Корзина</h3></div>${bag}<div class="sec"><h3>🎁 Лавка наград</h3><small>за монеты</small></div><div class="shop">${items}</div><button class="btn wide" data-a="newrew">＋ Своя награда</button>`; }
 function viewHero(){
   const L=heroLevel(S.hero.xp);
   const res=S.results.slice().reverse().map(r=>{ const d=S.dirs.find(z=>z.id===r.dir); return `<div class="task" style="--c:${d?d.color:'#777'}"><div class="tm"><div class="tn">${esc(r.name)}</div><div class="meta">${d?esc(d.name):''} · ${r.d}${r.foe?' · ⚔ '+FOES[r.foe].name:''}</div></div></div>`; }).join('');
@@ -226,7 +226,7 @@ document.addEventListener('click',ev=>{
   if(a==='mclose') return closeModal();
   if(a==='msave') return saveModal();
   if(a==='round'){ const f=S.foes.find(x=>x.id===id); f.round++; f.max=Math.round(BOSS_HP*(1+0.5*(f.round-1))); f.hp=f.max; toast(`${FOES[id].name} вернулся сильнее: ${f.max} HP`); return commit(); }
-  if(a==='buy'){ const i=S.shop.find(x=>x.id===id); if(S.hero.gold<i.price) return toast(`Не хватает ${i.price-S.hero.gold} 🪙`); S.hero.gold-=i.price; S.bag.push({id:uid(),name:i.name,icon:i.icon}); toast(`${esc(i.icon)} В сумке`); haptic(); return commit(); }
+  if(a==='buy'){ const i=S.shop.find(x=>x.id===id); if(S.hero.gold<i.price) return toast(`Не хватает ${i.price-S.hero.gold} 🪙`); S.hero.gold-=i.price; S.bag.push({id:uid(),name:i.name,icon:i.icon}); toast(`${esc(i.icon)} В корзине`); haptic(); return commit(); }
   if(a==='use'){ const i=S.bag.find(x=>x.id===id); S.bag=S.bag.filter(x=>x.id!==id); toast(`${esc(i.icon)} Наслаждайся, ты заработал`); return commit(); }
   if(a==='reset'){ const go=()=>{ S=fresh(); tab='today'; save(); render(); }; if(TG&&TG.showConfirm) TG.showConfirm('Удалить весь прогресс и начать заново?',ok=>ok&&go()); else if(confirm('Удалить весь прогресс и начать заново?')) go(); return; }
   if(a==='oadd'||a==='odel'||a==='ostart'){
