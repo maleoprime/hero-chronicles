@@ -79,6 +79,14 @@ input.in:focus{border-color:var(--acc)}
 .onb h1{font-size:24px;margin:0 0 6px}
 .dirin{display:flex;gap:8px;margin-top:8px}
 .dirin input{flex:1}
+.tn[data-a],.meta[data-a]{cursor:pointer}
+.subs{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.sub{display:flex;align-items:center;gap:8px;background:none;border:0;padding:3px 0;text-align:left;cursor:pointer;color:var(--ink)}
+.sub .sb{width:20px;height:20px;border-radius:6px;border:2px solid var(--c);display:grid;place-items:center;font-size:12px;font-weight:700;color:#141127;flex:none}
+.sub.on .sb{background:var(--c)}
+.sub.on .sn{text-decoration:line-through;color:var(--muted)}
+.task.hs{align-items:flex-start}
+.task.hs .x{margin-top:2px}
 </style>
 </head>
 <body>
@@ -137,9 +145,21 @@ function gain(xp,g){ const before=heroLevel(S.hero.xp).l; S.hero.xp+=xp; S.hero.
 function hitFoe(id,dmg){ const f=S.foes.find(x=>x.id===id); if(!f||f.hp<=0) return; f.hp=Math.max(0,f.hp-dmg);
   if(f.hp===0){ S.hero.gold+=BOSS_REW; setTimeout(()=>{ toast(`🏆 ${FOES[id].name} повержен! +${BOSS_REW} 🪙`); haptic(); },700); }
   else setTimeout(()=>toast(`⚔️ Удар по «${FOES[id].name}»: −${dmg} HP`),350); }
-function toggleTask(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; const d=DIFF[t.diff], k=t.dir==='none'?0:1;
-  if(!t.done){ t.done=true; gain(d.xp*k,d.g*k); if(k) toast(`+${d.xp} опыта · +${d.g} 🪙`); haptic(); }
-  else { t.done=false; S.hero.xp=Math.max(0,S.hero.xp-d.xp*k); S.hero.gold=Math.max(0,S.hero.gold-d.g*k); }
+function rewOf(t){ const D=DIFF[t.diff]||DIFF.medium, k=t.dir==='none'?0:1; return {xp:D.xp*k,g:D.g*k}; }
+function earnedOf(t){ return t.earned || (t.done?rewOf(t):{xp:0,g:0}); }
+function payTask(t,xp,g){ if(!xp&&!g) return; gain(xp,g); const e=earnedOf(t); t.earned={xp:e.xp+xp,g:e.g+g}; }
+function unpayTask(t,xp,g){ const e=earnedOf(t); xp=Math.min(xp,e.xp); g=Math.min(g,e.g); S.hero.xp=Math.max(0,S.hero.xp-xp); S.hero.gold=Math.max(0,S.hero.gold-g); t.earned={xp:e.xp-xp,g:e.g-g}; }
+function subShare(t){ const R=rewOf(t), n=t.subs.length; return {xp:Math.round(R.xp/n),g:Math.round(R.g/n)}; }
+function toggleTask(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; const R=rewOf(t), subs=t.subs&&t.subs.length?t.subs:null;
+  if(!t.done){
+    if(subs){ const sh=subShare(t); let n=0; subs.forEach(x=>{ if(!x.done){ x.done=true; n++; } }); payTask(t,sh.xp*n,sh.g*n); }
+    else payTask(t,R.xp,R.g);
+    t.done=true; if(R.xp) toast(`+${R.xp} опыта · +${R.g} 🪙`); haptic();
+  } else { const e=earnedOf(t); unpayTask(t,e.xp,e.g); t.done=false; if(subs) subs.forEach(x=>x.done=false); }
+  commit(); }
+function toggleSub(tid,sid){ const t=S.tasks.find(x=>x.id===tid); if(!t||!t.subs) return; const x=t.subs.find(z=>z.id===sid); if(!x) return; const sh=subShare(t);
+  if(!x.done){ x.done=true; payTask(t,sh.xp,sh.g); haptic(); } else { x.done=false; unpayTask(t,sh.xp,sh.g); }
+  const all=t.subs.every(z=>z.done); if(all&&!t.done){ t.done=true; const R=rewOf(t); if(R.xp) toast(`✓ «${esc(t.name)}» готово`); } if(!all) t.done=false;
   commit(); }
 function addResult(dirId,name,foe){ const dir=S.dirs.find(d=>d.id===dirId); const before=ladder(S.results.filter(r=>r.dir===dirId).length).L;
   S.results.push({id:uid(),dir:dirId,name,foe:foe||'',d:today()}); gain(RESULT.xp,RESULT.g); if(foe) hitFoe(foe,RESULT.dmg);
@@ -157,7 +177,8 @@ function missionCard(){
 function viewToday(){
   const t=today(), list=S.tasks.filter(x=>x.day===t);
   const rows=list.map(x=>{ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', D=DIFF[x.diff];
-    return `<div class="task ${x.done?'done':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn">${esc(x.name)}</div><div class="meta">${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'}</div></div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }).join('');
+    const subs=x.subs&&x.subs.length?x.subs:null, sd=subs?subs.filter(z=>z.done).length:0;
+    return `<div class="task ${x.done?'done':''} ${subs?'hs':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn" data-a="edit-task" data-id="${x.id}">${esc(x.name)}</div><div class="meta" data-a="edit-task" data-id="${x.id}">${subs?`${sd}/${subs.length} · `:''}${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'} · ✎</div>${subs?`<div class="subs">${subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="stog" data-t="${x.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }).join('');
   return `${hud()}${missionCard()}<div class="sec"><h3>Дела на сегодня</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div>${rows||'<div class="empty">Пока пусто. Добавь первое дело.</div>'}<button class="btn main wide" data-a="newtask">＋ Дело</button>`; }
 function viewFoes(){
   return `${hud()}<div class="sec"><h3>Внутренние враги</h3></div><div class="muted">Голоса в голове, которые мешают миссии. Бьют их только результаты: при добавлении результата отметь, кого он победил.</div>`+
@@ -191,21 +212,23 @@ function render(){
 
 /* ---------- modal ---------- */
 let M=null;
-function openModal(type,id){ M={type,id,d:type==='task'?{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium'}:type==='res'?{name:'',foe:''}:type==='rew'?{name:'',icon:'🎁',price:100}:{}}; drawModal(); }
+function openModal(type,id){ const et=type==='task'&&id?S.tasks.find(x=>x.id===id):null; M={type,id,d:type==='task'?(et?{name:et.name,dir:et.dir,diff:et.diff,subs:(et.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium',subs:[]}):type==='res'?{name:'',foe:''}:type==='rew'?{name:'',icon:'🎁',price:100}:{}}; drawModal(); }
 function closeModal(){ M=null; document.getElementById('modal').innerHTML=''; }
 function chip(f,v,l,cur,c){ return `<button class="chip ${cur===v?'on':''}" ${c?`style="--c:${c}"`:''} data-a="pick" data-f="${f}" data-v="${v}">${l}</button>`; }
 function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
-  if(M.type==='task'){ h=`<h4>Новое дело на сегодня</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}`; }
+  if(M.type==='task'){ h=`<h4>${M.id?'Дело':'Новое дело на сегодня'}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между подзадачами. Дело готово, когда отмечены все.</div>':''}`; }
   if(M.type==='res'){ const dir=S.dirs.find(x=>x.id===M.id); h=`<h4>Результат: ${esc(dir.name)}</h4><div class="muted">Результат — это то, что закончено и вышло в мир: готово, выпущено, показано. Не «поработал», а «сделал».</div><input class="in" id="mName" placeholder="Что готово?" maxlength="80" value="${esc(d.name)}" style="margin-top:10px"><label class="f">Кого из врагов победил этот результат?</label><div class="chips">${chip('foe','','Никого',d.foe)}${Object.entries(FOES).map(([k,f])=>chip('foe',k,f.icon+' '+f.name,d.foe,f.color)).join('')}</div><div class="muted" style="margin-top:8px">+${RESULT.xp} опыта · +${RESULT.g} 🪙${d.foe?` · −${RESULT.dmg} HP врагу`:''}</div>`; }
   if(M.type==='rew'){ h=`<h4>Своя награда</h4><label class="f">Что это?</label><input class="in" id="mName" maxlength="60" value="${esc(d.name)}" placeholder="Например: кофе в любимом месте"><div style="display:grid;grid-template-columns:80px 1fr;gap:10px"><div><label class="f">Значок</label><input class="in" id="mIcon" maxlength="4" value="${esc(d.icon)}"></div><div><label class="f">Цена в монетах</label><input class="in" id="mPrice" type="number" min="1" value="${d.price}"></div></div>`; }
   if(M.type==='edit'){ h=`<h4>Миссия и направления</h4><label class="f">Миссия</label><input class="in" id="mMission" maxlength="80" value="${esc(S.mission)}">${S.dirs.map((x,i)=>`<label class="f">Направление ${i+1}</label><input class="in" data-ed="${x.id}" maxlength="24" value="${esc(x.name)}">`).join('')}`; }
   h+=`<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" data-a="mclose" style="flex:1">Отмена</button><button class="btn main" data-a="msave" style="flex:2">Сохранить</button></div>`;
   document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet">${h}</div></div>`;
-  const n=document.getElementById('mName'); if(n&&!d.name) setTimeout(()=>n.focus(),50); }
+  const n=document.getElementById('mName'); if(n&&!d.name&&!M.id) setTimeout(()=>n.focus(),50); }
 function sync(){ if(!M) return; const v=id=>{ const e=document.getElementById(id); return e?e.value:undefined; };
-  if(v('mName')!==undefined) M.d.name=v('mName'); if(v('mIcon')!==undefined) M.d.icon=v('mIcon'); if(v('mPrice')!==undefined) M.d.price=v('mPrice'); }
+  if(v('mName')!==undefined) M.d.name=v('mName'); (M.d.subs||[]).forEach((z,i)=>{ const x=v('mSub'+i); if(x!==undefined) z.name=x; }); if(v('mIcon')!==undefined) M.d.icon=v('mIcon'); if(v('mPrice')!==undefined) M.d.price=v('mPrice'); }
 function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
-  if(M.type==='task'){ if(!name) return toast('Напиши, что сделать'); S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:today(),done:false}); }
+  if(M.type==='task'){ if(!name) return toast('Напиши, что сделать'); const subs=(d.subs||[]).map(z=>({id:z.id||uid(),name:(z.name||'').trim(),done:!!z.done})).filter(z=>z.name);
+    if(M.id){ const t=S.tasks.find(x=>x.id===M.id); if(t){ if(t.done&&!(t.subs&&t.subs.length)) subs.forEach(z=>z.done=true); Object.assign(t,{name,dir:d.dir,diff:d.diff,subs}); if(subs.length) t.done=subs.every(z=>z.done); } }
+    else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:today(),done:false,subs}); }
   if(M.type==='res'){ if(!name) return toast('Напиши, что готово'); const id=M.id, foe=d.foe; closeModal(); addResult(id,name,foe); return; }
   if(M.type==='rew'){ if(!name) return toast('Напиши название'); S.shop.push({id:uid(),name,icon:(d.icon||'🎁').trim(),price:Math.max(1,parseInt(d.price,10)||1)}); }
   if(M.type==='edit'){ const m=document.getElementById('mMission').value.trim(); if(m) S.mission=m; document.querySelectorAll('[data-ed]').forEach(e=>{ const x=S.dirs.find(z=>z.id===e.dataset.ed); if(x&&e.value.trim()) x.name=e.value.trim(); }); }
@@ -217,7 +240,11 @@ document.addEventListener('click',ev=>{
   if(a==='mbg'){ if(ev.target===b) closeModal(); return; }
   if(a==='tab'){ tab=id; render(); window.scrollTo(0,0); return; }
   if(a==='tog') return toggleTask(id);
-  if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t&&t.done){ const D=DIFF[t.diff], k=t.dir==='none'?0:1; S.hero.xp=Math.max(0,S.hero.xp-D.xp*k); S.hero.gold=Math.max(0,S.hero.gold-D.g*k); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
+  if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t){ const e=earnedOf(t); unpayTask(t,e.xp,e.g); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
+  if(a==='edit-task') return openModal('task',id);
+  if(a==='stog') return toggleSub(b.dataset.t,b.dataset.s);
+  if(a==='sadd'){ sync(); M.d.subs=M.d.subs||[]; M.d.subs.push({id:uid(),name:'',done:false}); drawModal(); setTimeout(()=>{ const e=document.getElementById('mSub'+(M.d.subs.length-1)); e&&e.focus(); },50); return; }
+  if(a==='sdel'){ sync(); M.d.subs.splice(+b.dataset.i,1); return drawModal(); }
   if(a==='newtask') return openModal('task');
   if(a==='res') return openModal('res',id);
   if(a==='newrew') return openModal('rew');
