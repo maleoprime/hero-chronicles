@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Хроники Героя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141127;--panel:#1e1938;--panel2:#262046;--line:#342c5c;--ink:#f1ecff;--muted:#a49cc8;--gold:#f5c451;--good:#7be08a;--bad:#ff7a7a;--acc:#b48cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;font-size:15px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:12px 14px 96px}
+.hud{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ava{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#7a5cc8,#3f2f80);display:grid;place-items:center;font-size:24px;flex:none}
+.hud .nm{font-weight:600}
+.hud .lv{font-size:12px;color:var(--muted)}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--c,var(--acc));border-radius:5px;transition:width .4s}
+.gold{margin-left:auto;font-weight:700;color:var(--gold);white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 6px}
+.sec h3{margin:0;font-size:17px}
+.sec small{color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.mission .lbl{font-size:12px;color:var(--muted)}
+.mission .ttl{font-size:19px;font-weight:600;margin:2px 0 6px}
+.dir{border-left:3px solid var(--c);padding:6px 0 6px 10px;margin-top:10px}
+.dir .row1{display:flex;justify-content:space-between;gap:8px}
+.dir .lvl{color:var(--c);font-weight:600;white-space:nowrap}
+.segs{display:flex;gap:3px;margin-top:6px}
+.segs i{flex:1;height:10px;border-radius:3px;background:rgba(255,255,255,.08)}
+.segs i.on{background:var(--c)}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.btn{border:0;border-radius:12px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font-weight:500}
+.btn.main{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:700}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn.wide{width:100%;margin-top:10px}
+.btn.c{border:2px solid var(--c);color:var(--c);background:transparent;font-weight:600}
+.btn:active{transform:scale(.97)}
+.task{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;margin-top:8px}
+.task .chk{width:30px;height:30px;border-radius:9px;border:2px solid var(--c);background:transparent;flex:none;cursor:pointer;display:grid;place-items:center;font-weight:700;color:#141127}
+.task.done .chk{background:var(--c)}
+.task.done .tn{text-decoration:line-through;color:var(--muted)}
+.task .tm{flex:1;min-width:0}
+.task .meta{font-size:12px;color:var(--muted)}
+.x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 6px}
+.foe{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start}
+.foe .face{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px;background:var(--c)}
+.foe .voice{font-style:italic;color:var(--muted);margin:2px 0 6px}
+.hp{height:14px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#e24b4a,#ff9f45)}
+.hp span{position:absolute;inset:0;font-size:10px;display:grid;place-items:center;font-weight:600}
+.weap{margin:8px 0 0;padding-left:18px;font-size:14px}
+.weap li+li{margin-top:4px}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.item .ic{font-size:28px}
+.item .pr{color:var(--gold);font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#100d22;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;background:none;border:0;color:var(--muted);padding:6px 0;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button b{font-size:20px;font-weight:400}
+.tabs button.on{color:var(--ink)}
+.modal{position:fixed;inset:0;background:rgba(5,3,15,.7);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:520px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h4{margin:0 0 10px;font-size:18px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input.in{width:100%;background:#120f24;border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+input.in:focus{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#120f24;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px}
+.chip.on{border-color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 25%,#120f24)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#2b2452;border:1px solid var(--line);padding:10px 14px;border-radius:12px;z-index:30;max-width:90%;text-align:center;animation:t .25s}
+@keyframes t{from{opacity:0;transform:translate(-50%,10px)}}
+.empty{color:var(--muted);text-align:center;padding:16px;font-size:14px}
+.onb{padding-top:20px}
+.onb h1{font-size:24px;margin:0 0 6px}
+.dirin{display:flex;gap:8px;margin-top:8px}
+.dirin input{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="modal"></div>
+<script>
+const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+if(TG){ TG.ready(); TG.expand(); try{ TG.setHeaderColor('#141127'); TG.setBackgroundColor('#141127'); }catch(e){} }
+
+const COLORS=['#b48cff','#ef8ad0','#ffa94d','#6fd3b0','#4fc3f7'];
+const DIFF={easy:{n:'Лёгкое',xp:10,g:5},medium:{n:'Среднее',xp:25,g:12},hard:{n:'Сложное',xp:50,g:25}};
+const RESULT={xp:40,g:20,dmg:50};
+const FOES={
+  ideal:{name:'Профессор Идеалкин',icon:'🧐',voice:'Можно лучше',color:'#c8423a',weapons:['Сделано лучше, чем идеально.','Не больше трёх попыток, потом показываешь.']},
+  deval:{name:'Обесценщик',icon:'🙄',voice:'Да кому это нужно',color:'#6b4fb0',weapons:['Доведи до конца, а решат другие.','Покажи хотя бы черновик и посмотри на реакцию.']},
+  imp:{name:'Самозванец',icon:'🎭',voice:'Кто ты такой?',color:'#3f7fb0',weapons:['Опыт появляется в деле, а не до него.','Все, кто умеет, когда-то начинали.']},
+};
+const BOSS_HP=300, BOSS_REW=150;
+const PRESET_DIRS=['Творчество','Навык','Проявленность','Опора'];
+
+const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plural(n,a,b,c){ n=Math.abs(n)%100; const n1=n%10; if(n>10&&n<20) return c; if(n1>1&&n1<5) return b; if(n1===1) return a; return c; }
+function heroLevel(xp){ let l=1,need=100; while(xp>=need){ xp-=need; l++; need=100+(l-1)*40; } return {l,cur:xp,need}; }
+function ladder(n){ let L=1,need=1; while(n>=need){ n-=need; L++; need=L; } return {L,cur:n,need}; }
+
+function fresh(){ return {v:1,onboarded:false,hero:{name:(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.first_name)||'Герой',xp:0,gold:0},mission:'',dirs:[],tasks:[],results:[],foes:Object.keys(FOES).map(id=>({id,hp:BOSS_HP,max:BOSS_HP,round:1})),shop:[{id:uid(),name:'Вечер сериала без чувства вины',icon:'🎬',price:50},{id:uid(),name:'Утро без будильника',icon:'😴',price:70},{id:uid(),name:'Вечер без планов',icon:'🛋️',price:150}],bag:[]}; }
+
+/* ---------- storage: Telegram CloudStorage (chunked) or localStorage ---------- */
+const LS='hero-tg-v1', CH=3800;
+const Store={
+  load(){ return new Promise(res=>{
+    if(!TG||!TG.CloudStorage){ try{ res(JSON.parse(localStorage.getItem(LS)||'null')); }catch(e){ res(null); } return; }
+    TG.CloudStorage.getItem('n',(err,n)=>{ n=parseInt(n,10); if(err||!n){ res(null); return; }
+      const keys=[...Array(n)].map((_,i)=>'s'+i);
+      TG.CloudStorage.getItems(keys,(e2,vals)=>{ if(e2){ res(null); return; } try{ res(JSON.parse(keys.map(k=>vals[k]||'').join(''))); }catch(e){ res(null); } });
+    });
+  }); },
+  save(obj){ const s=JSON.stringify(obj);
+    try{ localStorage.setItem(LS,s); }catch(e){}
+    if(!TG||!TG.CloudStorage) return;
+    const parts=[]; for(let i=0;i<s.length;i+=CH) parts.push(s.slice(i,i+CH));
+    parts.forEach((p,i)=>TG.CloudStorage.setItem('s'+i,p));
+    TG.CloudStorage.setItem('n',String(parts.length));
+  }
+};
+let S=fresh(), tab='today', saveT=null;
+function save(){ clearTimeout(saveT); saveT=setTimeout(()=>Store.save(S),300); }
+function commit(){ save(); render(); }
+function haptic(t){ try{ TG&&TG.HapticFeedback&&TG.HapticFeedback.notificationOccurred(t||'success'); }catch(e){} }
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.innerHTML=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+
+/* ---------- game logic ---------- */
+function gain(xp,g){ const before=heroLevel(S.hero.xp).l; S.hero.xp+=xp; S.hero.gold+=g; const after=heroLevel(S.hero.xp).l; if(after>before) setTimeout(()=>{ toast(`⭐ Новый уровень: ${after}!`); haptic(); },400); }
+function hitFoe(id,dmg){ const f=S.foes.find(x=>x.id===id); if(!f||f.hp<=0) return; f.hp=Math.max(0,f.hp-dmg);
+  if(f.hp===0){ S.hero.gold+=BOSS_REW; setTimeout(()=>{ toast(`🏆 ${FOES[id].name} повержен! +${BOSS_REW} 🪙`); haptic(); },700); }
+  else setTimeout(()=>toast(`⚔️ Удар по «${FOES[id].name}»: −${dmg} HP`),350); }
+function toggleTask(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; const d=DIFF[t.diff], k=t.dir==='none'?0:1;
+  if(!t.done){ t.done=true; gain(d.xp*k,d.g*k); if(k) toast(`+${d.xp} опыта · +${d.g} 🪙`); haptic(); }
+  else { t.done=false; S.hero.xp=Math.max(0,S.hero.xp-d.xp*k); S.hero.gold=Math.max(0,S.hero.gold-d.g*k); }
+  commit(); }
+function addResult(dirId,name,foe){ const dir=S.dirs.find(d=>d.id===dirId); const before=ladder(S.results.filter(r=>r.dir===dirId).length).L;
+  S.results.push({id:uid(),dir:dirId,name,foe:foe||'',d:today()}); gain(RESULT.xp,RESULT.g); if(foe) hitFoe(foe,RESULT.dmg);
+  const after=ladder(S.results.filter(r=>r.dir===dirId).length).L; toast(`✨ Результат: ${esc(name)}`); haptic();
+  if(after>before) setTimeout(()=>toast(`🏅 ${esc(dir.name)}: уровень ${before} пройден!`),1100);
+  commit(); }
+
+/* ---------- views ---------- */
+function hud(){ const L=heroLevel(S.hero.xp);
+  return `<div class="hud"><div class="ava">🦸</div><div style="flex:1;min-width:0"><div class="nm">${esc(S.hero.name)}</div><div class="lv">Уровень ${L.l} · ${L.cur}/${L.need} опыта</div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div></div><div class="gold">${S.hero.gold} 🪙</div></div>`; }
+function missionCard(){
+  const dirs=S.dirs.map(d=>{ const n=S.results.filter(r=>r.dir===d.id).length, L=ladder(n);
+    return `<div class="dir" style="--c:${d.color}"><div class="row1"><span>${esc(d.name)}</span><span class="lvl">ур. ${L.L}</span></div><div class="segs">${[...Array(L.need)].map((_,i)=>`<i class="${i<L.cur?'on':''}"></i>`).join('')}</div><div class="row2"><span class="muted">${L.cur} из ${L.need} ${plural(L.need,'результата','результатов','результатов')} до ур. ${L.L+1}</span><button class="btn sm c" style="--c:${d.color}" data-a="res" data-id="${d.id}">＋ Результат</button></div></div>`; }).join('');
+  return `<div class="card mission"><div class="lbl">🎯 Миссия</div><div class="ttl">${esc(S.mission)}</div>${dirs}<div class="muted" style="margin-top:10px">Ползунки двигают только результаты. Обычные дела дают опыт и монеты.</div></div>`; }
+function viewToday(){
+  const t=today(), list=S.tasks.filter(x=>x.day===t);
+  const rows=list.map(x=>{ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', D=DIFF[x.diff];
+    return `<div class="task ${x.done?'done':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn">${esc(x.name)}</div><div class="meta">${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'}</div></div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }).join('');
+  return `${hud()}${missionCard()}<div class="sec"><h3>Дела на сегодня</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div>${rows||'<div class="empty">Пока пусто. Добавь первое дело.</div>'}<button class="btn main wide" data-a="newtask">＋ Дело</button>`; }
+function viewFoes(){
+  return `${hud()}<div class="sec"><h3>Внутренние враги</h3></div><div class="muted">Голоса в голове, которые мешают миссии. Бьют их только результаты: при добавлении результата отметь, кого он победил.</div>`+
+  S.foes.map(f=>{ const F=FOES[f.id], dead=f.hp<=0;
+    return `<div class="card foe" style="--c:${F.color}"><div class="face">${F.icon}</div><div><b>${F.name}</b><div class="voice">«${F.voice}»</div>${dead?`<div style="color:var(--good);font-weight:600">🏆 Повержен</div><button class="btn sm" data-a="round" data-id="${f.id}" style="margin-top:6px">Он вернётся: раунд ${f.round+1}</button>`:`<div class="hp"><i style="width:${f.hp/f.max*100}%"></i><span>HP ${f.hp} / ${f.max}</span></div>`}<div class="muted" style="margin-top:4px">Раунд ${f.round}</div><ul class="weap">${F.weapons.map(w=>`<li>${w}</li>`).join('')}</ul></div></div>`; }).join(''); }
+function viewShop(){
+  const items=S.shop.map(i=>`<div class="item"><div class="ic">${esc(i.icon)}</div><div>${esc(i.name)}</div><div class="pr">${i.price} 🪙</div><button class="btn sm ${S.hero.gold>=i.price?'main':''}" data-a="buy" data-id="${i.id}">${S.hero.gold>=i.price?'Взять':'Не хватает '+(i.price-S.hero.gold)}</button></div>`).join('');
+  const bag=S.bag.length?S.bag.map(b=>`<div class="task" style="--c:var(--gold)"><div style="font-size:24px">${esc(b.icon)}</div><div class="tm"><div class="tn">${esc(b.name)}</div></div><button class="btn sm main" data-a="use" data-id="${b.id}">Получить</button></div>`).join(''):'<div class="empty">Сумка пуста.</div>';
+  return `${hud()}<div class="sec"><h3>🎒 Сумка</h3></div>${bag}<div class="sec"><h3>🎁 Лавка наград</h3><small>за монеты</small></div><div class="shop">${items}</div><button class="btn wide" data-a="newrew">＋ Своя награда</button>`; }
+function viewHero(){
+  const L=heroLevel(S.hero.xp);
+  const res=S.results.slice().reverse().map(r=>{ const d=S.dirs.find(z=>z.id===r.dir); return `<div class="task" style="--c:${d?d.color:'#777'}"><div class="tm"><div class="tn">${esc(r.name)}</div><div class="meta">${d?esc(d.name):''} · ${r.d}${r.foe?' · ⚔ '+FOES[r.foe].name:''}</div></div></div>`; }).join('');
+  return `${hud()}<div class="card"><b>${esc(S.hero.name)}</b><div class="muted">Уровень ${L.l} · всего опыта ${S.hero.xp}</div><button class="btn sm" data-a="edit" style="margin-top:10px">✎ Миссия и направления</button></div><div class="sec"><h3>🏆 Результаты</h3><small>${S.results.length}</small></div>${res||'<div class="empty">Пока нет результатов.</div>'}<button class="btn wide" data-a="reset" style="margin-top:24px;color:var(--bad)">Начать заново</button>`; }
+function viewOnb(){
+  const dirs=(window._od||PRESET_DIRS.slice(0,3));
+  return `<div class="onb"><h1>⚔️ Хроники Героя</h1><div class="muted">Игра, где ты прокачиваешь себя по-настоящему: одна миссия, результаты вместо галочек и победы над внутренними врагами.</div>
+  <label class="f">Как зовут героя?</label><input class="in" id="oName" value="${esc(S.hero.name)}" maxlength="24">
+  <label class="f">Твоя миссия — одной фразой</label><input class="in" id="oMission" placeholder="Например: заявить о себе миру как артист" maxlength="80" value="${esc(window._om||'')}">
+  <label class="f">Направления, которые ведут к миссии (2–4)</label>
+  ${dirs.map((d,i)=>`<div class="dirin"><input class="in" data-di="${i}" value="${esc(d)}" maxlength="24">${dirs.length>2?`<button class="x" data-a="odel" data-i="${i}">×</button>`:''}</div>`).join('')}
+  ${dirs.length<4?`<button class="btn sm" data-a="oadd" style="margin-top:8px">＋ Направление</button>`:''}
+  <button class="btn main wide" data-a="ostart" style="margin-top:18px">Начать путь</button></div>`; }
+
+function render(){
+  const app=document.getElementById('app');
+  if(!S.onboarded){ app.innerHTML=viewOnb(); document.querySelector('.tabs')?.remove(); return; }
+  app.innerHTML=({today:viewToday,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
+  let tb=document.querySelector('.tabs'); if(!tb){ tb=document.createElement('nav'); tb.className='tabs'; document.body.appendChild(tb); }
+  tb.innerHTML=[['today','📜','Сегодня'],['foes','🐉','Враги'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
+}
+
+/* ---------- modal ---------- */
+let M=null;
+function openModal(type,id){ M={type,id,d:type==='task'?{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium'}:type==='res'?{name:'',foe:''}:type==='rew'?{name:'',icon:'🎁',price:100}:{}}; drawModal(); }
+function closeModal(){ M=null; document.getElementById('modal').innerHTML=''; }
+function chip(f,v,l,cur,c){ return `<button class="chip ${cur===v?'on':''}" ${c?`style="--c:${c}"`:''} data-a="pick" data-f="${f}" data-v="${v}">${l}</button>`; }
+function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
+  if(M.type==='task'){ h=`<h4>Новое дело на сегодня</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}`; }
+  if(M.type==='res'){ const dir=S.dirs.find(x=>x.id===M.id); h=`<h4>Результат: ${esc(dir.name)}</h4><div class="muted">Результат — это то, что закончено и вышло в мир: готово, выпущено, показано. Не «поработал», а «сделал».</div><input class="in" id="mName" placeholder="Что готово?" maxlength="80" value="${esc(d.name)}" style="margin-top:10px"><label class="f">Кого из врагов победил этот результат?</label><div class="chips">${chip('foe','','Никого',d.foe)}${Object.entries(FOES).map(([k,f])=>chip('foe',k,f.icon+' '+f.name,d.foe,f.color)).join('')}</div><div class="muted" style="margin-top:8px">+${RESULT.xp} опыта · +${RESULT.g} 🪙${d.foe?` · −${RESULT.dmg} HP врагу`:''}</div>`; }
+  if(M.type==='rew'){ h=`<h4>Своя награда</h4><label class="f">Что это?</label><input class="in" id="mName" maxlength="60" value="${esc(d.name)}" placeholder="Например: кофе в любимом месте"><div style="display:grid;grid-template-columns:80px 1fr;gap:10px"><div><label class="f">Значок</label><input class="in" id="mIcon" maxlength="4" value="${esc(d.icon)}"></div><div><label class="f">Цена в монетах</label><input class="in" id="mPrice" type="number" min="1" value="${d.price}"></div></div>`; }
+  if(M.type==='edit'){ h=`<h4>Миссия и направления</h4><label class="f">Миссия</label><input class="in" id="mMission" maxlength="80" value="${esc(S.mission)}">${S.dirs.map((x,i)=>`<label class="f">Направление ${i+1}</label><input class="in" data-ed="${x.id}" maxlength="24" value="${esc(x.name)}">`).join('')}`; }
+  h+=`<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" data-a="mclose" style="flex:1">Отмена</button><button class="btn main" data-a="msave" style="flex:2">Сохранить</button></div>`;
+  document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet">${h}</div></div>`;
+  const n=document.getElementById('mName'); if(n&&!d.name) setTimeout(()=>n.focus(),50); }
+function sync(){ if(!M) return; const v=id=>{ const e=document.getElementById(id); return e?e.value:undefined; };
+  if(v('mName')!==undefined) M.d.name=v('mName'); if(v('mIcon')!==undefined) M.d.icon=v('mIcon'); if(v('mPrice')!==undefined) M.d.price=v('mPrice'); }
+function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
+  if(M.type==='task'){ if(!name) return toast('Напиши, что сделать'); S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:today(),done:false}); }
+  if(M.type==='res'){ if(!name) return toast('Напиши, что готово'); const id=M.id, foe=d.foe; closeModal(); addResult(id,name,foe); return; }
+  if(M.type==='rew'){ if(!name) return toast('Напиши название'); S.shop.push({id:uid(),name,icon:(d.icon||'🎁').trim(),price:Math.max(1,parseInt(d.price,10)||1)}); }
+  if(M.type==='edit'){ const m=document.getElementById('mMission').value.trim(); if(m) S.mission=m; document.querySelectorAll('[data-ed]').forEach(e=>{ const x=S.dirs.find(z=>z.id===e.dataset.ed); if(x&&e.value.trim()) x.name=e.value.trim(); }); }
+  closeModal(); commit(); }
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a, id=b.dataset.id;
+  if(a==='mbg'){ if(ev.target===b) closeModal(); return; }
+  if(a==='tab'){ tab=id; render(); window.scrollTo(0,0); return; }
+  if(a==='tog') return toggleTask(id);
+  if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t&&t.done){ const D=DIFF[t.diff], k=t.dir==='none'?0:1; S.hero.xp=Math.max(0,S.hero.xp-D.xp*k); S.hero.gold=Math.max(0,S.hero.gold-D.g*k); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
+  if(a==='newtask') return openModal('task');
+  if(a==='res') return openModal('res',id);
+  if(a==='newrew') return openModal('rew');
+  if(a==='edit') return openModal('edit');
+  if(a==='pick'){ sync(); if(b.dataset.f==='none') M.d.dir='none'; else M.d[b.dataset.f]=b.dataset.v; return drawModal(); }
+  if(a==='mclose') return closeModal();
+  if(a==='msave') return saveModal();
+  if(a==='round'){ const f=S.foes.find(x=>x.id===id); f.round++; f.max=Math.round(BOSS_HP*(1+0.5*(f.round-1))); f.hp=f.max; toast(`${FOES[id].name} вернулся сильнее: ${f.max} HP`); return commit(); }
+  if(a==='buy'){ const i=S.shop.find(x=>x.id===id); if(S.hero.gold<i.price) return toast(`Не хватает ${i.price-S.hero.gold} 🪙`); S.hero.gold-=i.price; S.bag.push({id:uid(),name:i.name,icon:i.icon}); toast(`${esc(i.icon)} В сумке`); haptic(); return commit(); }
+  if(a==='use'){ const i=S.bag.find(x=>x.id===id); S.bag=S.bag.filter(x=>x.id!==id); toast(`${esc(i.icon)} Наслаждайся, ты заработал`); return commit(); }
+  if(a==='reset'){ const go=()=>{ S=fresh(); tab='today'; save(); render(); }; if(TG&&TG.showConfirm) TG.showConfirm('Удалить весь прогресс и начать заново?',ok=>ok&&go()); else if(confirm('Удалить весь прогресс и начать заново?')) go(); return; }
+  if(a==='oadd'||a==='odel'||a==='ostart'){
+    const dirs=[...document.querySelectorAll('[data-di]')].map(e=>e.value); window._om=document.getElementById('oMission').value; S.hero.name=document.getElementById('oName').value.trim()||S.hero.name;
+    if(a==='oadd'){ dirs.push(PRESET_DIRS[dirs.length]||'Новое направление'); window._od=dirs; return render(); }
+    if(a==='odel'){ dirs.splice(+b.dataset.i,1); window._od=dirs; return render(); }
+    const clean=dirs.map(x=>x.trim()).filter(Boolean); if(!window._om.trim()) return toast('Напиши свою миссию'); if(clean.length<2) return toast('Нужно хотя бы 2 направления');
+    S.mission=window._om.trim(); S.dirs=clean.slice(0,4).map((n,i)=>({id:uid(),name:n,color:COLORS[i]})); S.onboarded=true; haptic(); toast('⚔️ Путь начался!'); return commit();
+  }
+});
+document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&M&&ev.target.tagName==='INPUT'){ ev.preventDefault(); saveModal(); } });
+
+/* ---------- start ---------- */
+render();
+Store.load().then(o=>{ if(o&&o.v){ S=Object.assign(fresh(),o); } render(); });
+</script>
+</body>
+</html>
