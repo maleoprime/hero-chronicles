@@ -87,6 +87,29 @@ input.in:focus{border-color:var(--acc)}
 .sub.on .sn{text-decoration:line-through;color:var(--muted)}
 .task.hs{align-items:flex-start}
 .task.hs .x{margin-top:2px}
+.strip{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px;cursor:pointer}
+.srow{display:flex;align-items:center;gap:8px}
+.sdot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#2b2452;border:2px solid var(--line);font-size:16px;flex:none}
+.sdot.on{border-color:var(--gold)}
+.sline{flex:1;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,#3a3168 0 8px,transparent 8px 14px);position:relative}
+.sline i{position:absolute;left:0;top:0;bottom:0;background:var(--gold);border-radius:4px}
+.sline b{position:absolute;top:50%;transform:translate(-50%,-62%);font-size:24px;font-weight:400;animation:bob 1.6s ease-in-out infinite}
+.stxt{font-size:14px;margin-top:8px}
+.shint{font-size:12px;color:var(--acc);margin-top:2px}
+.map{margin-top:10px;border-radius:18px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 100%,#22305a 0%,transparent 60%),radial-gradient(ellipse at 50% 0%,#3a2a5c 0%,transparent 55%),#171331;overflow:hidden}
+.stop circle{fill:#221d42;stroke:#4a4180;stroke-width:3}
+.stop text{fill:var(--ink)}
+.stop.passed circle{fill:#f5c451;stroke:#f5c451}
+.stop.passed>text:nth-of-type(1){fill:#2a1d00;font-weight:700}
+.stop.next circle{stroke:#b48cff;stroke-width:4}
+.stop{cursor:pointer}
+.sl{font-size:13px;font-weight:600;fill:var(--ink)}
+.ss{font-size:11px;fill:var(--muted)}
+.bob{animation:bob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{0%,100%{transform:translate(-50%,-62%)}50%{transform:translate(-50%,-80%)}}
+.bob{animation-name:bobs}
+@keyframes bobs{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.tabs button{font-size:10.5px}
 </style>
 </head>
 <body>
@@ -161,10 +184,14 @@ function toggleSub(tid,sid){ const t=S.tasks.find(x=>x.id===tid); if(!t||!t.subs
   if(!x.done){ x.done=true; payTask(t,sh.xp,sh.g); haptic(); } else { x.done=false; unpayTask(t,sh.xp,sh.g); }
   const all=t.subs.every(z=>z.done); if(all&&!t.done){ t.done=true; const R=rewOf(t); if(R.xp) toast(`✓ «${esc(t.name)}» готово`); } if(!all) t.done=false;
   commit(); }
-function addResult(dirId,name,foe){ const dir=S.dirs.find(d=>d.id===dirId); const before=ladder(S.results.filter(r=>r.dir===dirId).length).L;
+const STOPS=[[1,'Первый шаг','🌱'],[3,'Мост решимости','🌉'],[5,'Лес сомнений позади','🌲'],[8,'Перевал смелости','⛰️'],[12,'Город первых зрителей','🏘️'],[17,'Башня мастерства','🗼'],[23,'Долина признания','🌄'],[30,'Пик уверенности','🏔️'],[40,'Врата мастера','⛩️'],[50,null,'🏁']];
+function stopName(i){ const st=STOPS[i]; const c=(S.stopNames||{})[st[0]]; return c || (st[1]===null ? S.mission : st[1]); }
+function pathPos(){ const n=S.results.length; let i=STOPS.findIndex(st=>n<st[0]); if(i<0) i=STOPS.length; const prev=i>0?STOPS[i-1][0]:0, next=i<STOPS.length?STOPS[i][0]:prev; return {n,i,prev,next,left:Math.max(0,next-n),t:next>prev?(n-prev)/(next-prev):1}; }
+function addResult(dirId,name,foe){ const stopBefore=pathPos().i; const dir=S.dirs.find(d=>d.id===dirId); const before=ladder(S.results.filter(r=>r.dir===dirId).length).L;
   S.results.push({id:uid(),dir:dirId,name,foe:foe||'',d:today()}); gain(RESULT.xp,RESULT.g); if(foe) hitFoe(foe,RESULT.dmg);
   const after=ladder(S.results.filter(r=>r.dir===dirId).length).L; toast(`✨ Результат: ${esc(name)}`); haptic();
   if(after>before) setTimeout(()=>toast(`🏅 ${esc(dir.name)}: уровень ${before} пройден!`),1100);
+  const P=pathPos(); if(P.i>stopBefore) setTimeout(()=>{ toast(`🗺️ Новая остановка: ${esc(stopName(P.i-1))}`); haptic(); },1800);
   commit(); }
 
 /* ---------- views ---------- */
@@ -174,12 +201,36 @@ function missionCard(){
   const dirs=S.dirs.map(d=>{ const n=S.results.filter(r=>r.dir===d.id).length, L=ladder(n);
     return `<div class="dir" style="--c:${d.color}"><div class="row1"><span>${esc(d.name)}</span><span class="lvl">ур. ${L.L}</span></div><div class="segs">${[...Array(L.need)].map((_,i)=>`<i class="${i<L.cur?'on':''}"></i>`).join('')}</div><div class="row2"><span class="muted">${L.cur} из ${L.need} ${plural(L.need,'результата','результатов','результатов')} до ур. ${L.L+1}</span><button class="btn sm c" style="--c:${d.color}" data-a="res" data-id="${d.id}">＋ Результат</button></div></div>`; }).join('');
   return `<div class="card mission"><div class="lbl">🎯 Миссия</div><div class="ttl">${esc(S.mission)}</div>${dirs}<div class="muted" style="margin-top:10px">Ползунки двигают только результаты. Обычные дела дают опыт и монеты.</div></div>`; }
+function pathStrip(){ const P=pathPos(), done=P.i>=STOPS.length;
+  const prevName=P.i>0?stopName(P.i-1):'Старт', nextSt=done?null:STOPS[P.i];
+  return `<button class="strip" data-a="tab" data-id="path"><div class="srow"><span class="sdot on">${P.i>0?STOPS[P.i-1][2]:'🏕️'}</span><span class="sline"><i style="width:${P.t*100}%"></i><b style="left:${P.t*100}%">🦸</b></span><span class="sdot">${done?'🏆':nextSt[2]}</span></div>
+    <div class="stxt">${done?'Миссия достигнута! 🏆':`Следующая остановка: <b>${esc(stopName(P.i))}</b> · ещё ${P.left} ${plural(P.left,'результат','результата','результатов')}`}</div><div class="shint">Открыть карту пути ›</div></button>`; }
+function viewPath(){
+  const P=pathPos(), N=STOPS.length, GAP=150, TOP=120, H=TOP+N*GAP+110, W=340;
+  const pts=[{x:W/2,y:H-60}]; for(let i=0;i<N;i++) pts.push({x:i===N-1?W/2:(i%2===0?W*0.28:W*0.72),y:H-60-(i+1)*GAP});
+  let d=`M${pts[0].x},${pts[0].y}`; for(let i=1;i<pts.length;i++){ const a=pts[i-1],b=pts[i],my=(a.y+b.y)/2; d+=` C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`; }
+  const bez=(a,b,t)=>{ const my=(a.y+b.y)/2, u=1-t; return {x:u*u*u*a.x+3*u*u*t*a.x+3*u*t*t*b.x+t*t*t*b.x, y:u*u*u*a.y+3*u*u*t*my+3*u*t*t*my+t*t*t*b.y}; };
+  const seg=Math.min(P.i,N-1), hp=P.i>=N?pts[N]:bez(pts[P.i],pts[P.i+1],P.t);
+  let dDone=`M${pts[0].x},${pts[0].y}`; for(let i=1;i<=Math.min(P.i,N);i++){ const a=pts[i-1],b=pts[i],my=(a.y+b.y)/2; dDone+=` C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`; }
+  if(P.i<N){ const a=pts[P.i],b=pts[P.i+1]; const steps=12; for(let k=1;k<=steps;k++){ const q=bez(a,b,P.t*k/steps); dDone+=` L${q.x.toFixed(1)},${q.y.toFixed(1)}`; } }
+  const deco=[...Array(14)].map((_,k)=>{ const y=80+((k*137)%(H-160)), x=(k%2?W-24-(k*31%40):20+(k*17%40)); return `<text x="${x}" y="${y}" font-size="18" opacity=".55">${['🌲','🌳','✨','🪨','🌾','🍄','⭐'][k%7]}</text>`; }).join('');
+  const stops=STOPS.map((st,i)=>{ const p=pts[i+1], passed=P.n>=st[0], next=i===P.i, last=i===N-1, right=p.x<W/2;
+    return `<g class="stop ${passed?'passed':''} ${next?'next':''}" data-a="stop" data-id="${i}"><circle cx="${p.x}" cy="${p.y}" r="${last?30:24}"/><text x="${p.x}" y="${p.y+8}" text-anchor="middle" font-size="${last?26:20}">${passed&&!last?'✓':st[2]}</text>
+      <text class="sl" x="${right?p.x+36:p.x-36}" y="${p.y-4}" text-anchor="${right?'start':'end'}">${esc(stopName(i)).slice(0,26)}</text><text class="ss" x="${right?p.x+36:p.x-36}" y="${p.y+14}" text-anchor="${right?'start':'end'}">${passed?'пройдено ✓':st[0]+' '+plural(st[0],'результат','результата','результатов')}</text></g>`; }).join('');
+  return `${hud()}<div class="sec"><h3>🗺️ Путь героя</h3><small>${P.n} ${plural(P.n,'результат','результата','результатов')}</small></div><div class="muted">Герой шагает вперёд только от результатов. Нажми на остановку, чтобы назвать её своей подцелью.</div>
+  <div class="map" id="map"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${deco}
+    <path d="${d}" fill="none" stroke="#3a3168" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#5a4c96" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
+    <path d="${dDone}" fill="none" stroke="#f5c451" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+    <g><circle cx="${pts[0].x}" cy="${pts[0].y}" r="20" fill="#2b2452" stroke="#6fd3b0" stroke-width="3"/><text x="${pts[0].x}" y="${pts[0].y+7}" text-anchor="middle" font-size="18">🏕️</text><text class="sl" x="${pts[0].x+30}" y="${pts[0].y+5}">Старт</text></g>
+    ${stops}
+    <g class="hero" id="heroMark"><circle cx="${hp.x}" cy="${hp.y}" r="22" fill="#b48cff" opacity=".25"><animate attributeName="r" values="18;28;18" dur="2.4s" repeatCount="indefinite"/></circle><text x="${hp.x}" y="${hp.y+10}" text-anchor="middle" font-size="30" class="bob">🦸</text></g>
+  </svg></div>`; }
 function viewToday(){
   const t=today(), list=S.tasks.filter(x=>x.day===t);
   const rows=list.map(x=>{ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', D=DIFF[x.diff];
     const subs=x.subs&&x.subs.length?x.subs:null, sd=subs?subs.filter(z=>z.done).length:0;
     return `<div class="task ${x.done?'done':''} ${subs?'hs':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn" data-a="edit-task" data-id="${x.id}">${esc(x.name)}</div><div class="meta" data-a="edit-task" data-id="${x.id}">${subs?`${sd}/${subs.length} · `:''}${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'} · ✎</div>${subs?`<div class="subs">${subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="stog" data-t="${x.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }).join('');
-  return `${hud()}${missionCard()}<div class="sec"><h3>Дела на сегодня</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div>${rows||'<div class="empty">Пока пусто. Добавь первое дело.</div>'}<button class="btn main wide" data-a="newtask">＋ Дело</button>`; }
+  return `${hud()}${pathStrip()}${missionCard()}<div class="sec"><h3>Дела на сегодня</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div>${rows||'<div class="empty">Пока пусто. Добавь первое дело.</div>'}<button class="btn main wide" data-a="newtask">＋ Дело</button>`; }
 function viewFoes(){
   return `${hud()}<div class="sec"><h3>Внутренние враги</h3></div><div class="muted">Голоса в голове, которые мешают миссии. Бьют их только результаты: при добавлении результата отметь, кого он победил.</div>`+
   S.foes.map(f=>{ const F=FOES[f.id], dead=f.hp<=0;
@@ -205,9 +256,9 @@ function viewOnb(){
 function render(){
   const app=document.getElementById('app');
   if(!S.onboarded){ app.innerHTML=viewOnb(); document.querySelector('.tabs')?.remove(); return; }
-  app.innerHTML=({today:viewToday,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
+  app.innerHTML=({today:viewToday,path:viewPath,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
   let tb=document.querySelector('.tabs'); if(!tb){ tb=document.createElement('nav'); tb.className='tabs'; document.body.appendChild(tb); }
-  tb.innerHTML=[['today','📜','Сегодня'],['foes','🐉','Враги'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
+  tb.innerHTML=[['today','📜','Сегодня'],['path','🗺️','Путь'],['foes','🐉','Враги'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
 }
 
 /* ---------- modal ---------- */
@@ -219,6 +270,7 @@ function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
   if(M.type==='task'){ h=`<h4>${M.id?'Дело':'Новое дело на сегодня'}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между подзадачами. Дело готово, когда отмечены все.</div>':''}`; }
   if(M.type==='res'){ const dir=S.dirs.find(x=>x.id===M.id); h=`<h4>Результат: ${esc(dir.name)}</h4><div class="muted">Результат — это то, что закончено и вышло в мир: готово, выпущено, показано. Не «поработал», а «сделал».</div><input class="in" id="mName" placeholder="Что готово?" maxlength="80" value="${esc(d.name)}" style="margin-top:10px"><label class="f">Кого из врагов победил этот результат?</label><div class="chips">${chip('foe','','Никого',d.foe)}${Object.entries(FOES).map(([k,f])=>chip('foe',k,f.icon+' '+f.name,d.foe,f.color)).join('')}</div><div class="muted" style="margin-top:8px">+${RESULT.xp} опыта · +${RESULT.g} 🪙${d.foe?` · −${RESULT.dmg} HP врагу`:''}</div>`; }
   if(M.type==='rew'){ h=`<h4>Своя награда</h4><label class="f">Что это?</label><input class="in" id="mName" maxlength="60" value="${esc(d.name)}" placeholder="Например: кофе в любимом месте"><div style="display:grid;grid-template-columns:80px 1fr;gap:10px"><div><label class="f">Значок</label><input class="in" id="mIcon" maxlength="4" value="${esc(d.icon)}"></div><div><label class="f">Цена в монетах</label><input class="in" id="mPrice" type="number" min="1" value="${d.price}"></div></div>`; }
+  if(M.type==='stop'){ const i=+M.id, st=STOPS[i]; h=`<h4>${st[2]} Остановка ${i+1}</h4><div class="muted">Откроется на ${st[0]}-м результате. Назови её своей подцелью, например «первый выпущенный трек».</div><input class="in" id="mName" maxlength="40" value="${esc(stopName(i))}" style="margin-top:10px">${st[1]===null?'<div class="muted" style="margin-top:6px">Это финиш: по умолчанию здесь твоя миссия.</div>':''}`; }
   if(M.type==='edit'){ h=`<h4>Миссия и направления</h4><label class="f">Миссия</label><input class="in" id="mMission" maxlength="80" value="${esc(S.mission)}">${S.dirs.map((x,i)=>`<label class="f">Направление ${i+1}</label><input class="in" data-ed="${x.id}" maxlength="24" value="${esc(x.name)}">`).join('')}`; }
   h+=`<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" data-a="mclose" style="flex:1">Отмена</button><button class="btn main" data-a="msave" style="flex:2">Сохранить</button></div>`;
   document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet">${h}</div></div>`;
@@ -231,6 +283,7 @@ function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
     else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:today(),done:false,subs}); }
   if(M.type==='res'){ if(!name) return toast('Напиши, что готово'); const id=M.id, foe=d.foe; closeModal(); addResult(id,name,foe); return; }
   if(M.type==='rew'){ if(!name) return toast('Напиши название'); S.shop.push({id:uid(),name,icon:(d.icon||'🎁').trim(),price:Math.max(1,parseInt(d.price,10)||1)}); }
+  if(M.type==='stop'){ S.stopNames=S.stopNames||{}; const th=STOPS[+M.id][0]; if(name) S.stopNames[th]=name.slice(0,40); else delete S.stopNames[th]; }
   if(M.type==='edit'){ const m=document.getElementById('mMission').value.trim(); if(m) S.mission=m; document.querySelectorAll('[data-ed]').forEach(e=>{ const x=S.dirs.find(z=>z.id===e.dataset.ed); if(x&&e.value.trim()) x.name=e.value.trim(); }); }
   closeModal(); commit(); }
 
@@ -238,7 +291,8 @@ function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a, id=b.dataset.id;
   if(a==='mbg'){ if(ev.target===b) closeModal(); return; }
-  if(a==='tab'){ tab=id; render(); window.scrollTo(0,0); return; }
+  if(a==='tab'){ tab=id; render(); if(id==='path'){ requestAnimationFrame(()=>{ const h=document.getElementById('heroMark'); if(h){ const r=h.getBoundingClientRect(); window.scrollTo(0,Math.max(0,window.scrollY+r.top-window.innerHeight/2)); } }); } else window.scrollTo(0,0); return; }
+  if(a==='stop') return openModal('stop',id);
   if(a==='tog') return toggleTask(id);
   if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t){ const e=earnedOf(t); unpayTask(t,e.xp,e.g); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
   if(a==='edit-task') return openModal('task',id);
