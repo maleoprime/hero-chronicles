@@ -140,12 +140,14 @@ function ladder(n){ let L=1,need=1; while(n>=need){ n-=need; L++; need=L; } retu
 function fresh(){ return {v:1,onboarded:false,hero:{name:(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.first_name)||'Герой',xp:0,gold:0},mission:'',dirs:[],tasks:[],results:[],foes:Object.keys(FOES).map(id=>({id,hp:BOSS_HP,max:BOSS_HP,round:1})),shop:[{id:uid(),name:'Вечер сериала без чувства вины',icon:'🎬',price:50},{id:uid(),name:'Утро без будильника',icon:'😴',price:70},{id:uid(),name:'Вечер без планов',icon:'🛋️',price:150}],bag:[]}; }
 
 /* ---------- storage: Telegram CloudStorage (chunked) or localStorage ---------- */
-const LS='hero-tg-v1', CH=3800;
+/* Тестовая копия (test.html) хранит данные отдельно, с приставкой t_, и не трогает основные. */
+const TEST=/test\.html$/.test(location.pathname), PFX=TEST?'t_':'';
+const LS='hero-tg-v1'+(TEST?'-test':''), CH=3800;
 const Store={
   load(){ return new Promise(res=>{
     if(!TG||!TG.CloudStorage){ try{ res(JSON.parse(localStorage.getItem(LS)||'null')); }catch(e){ res(null); } return; }
-    TG.CloudStorage.getItem('n',(err,n)=>{ n=parseInt(n,10); if(err||!n){ res(null); return; }
-      const keys=[...Array(n)].map((_,i)=>'s'+i);
+    TG.CloudStorage.getItem(PFX+'n',(err,n)=>{ n=parseInt(n,10); if(err||!n){ res(null); return; }
+      const keys=[...Array(n)].map((_,i)=>PFX+'s'+i);
       TG.CloudStorage.getItems(keys,(e2,vals)=>{ if(e2){ res(null); return; } try{ res(JSON.parse(keys.map(k=>vals[k]||'').join(''))); }catch(e){ res(null); } });
     });
   }); },
@@ -153,8 +155,8 @@ const Store={
     try{ localStorage.setItem(LS,s); }catch(e){}
     if(!TG||!TG.CloudStorage) return;
     const parts=[]; for(let i=0;i<s.length;i+=CH) parts.push(s.slice(i,i+CH));
-    parts.forEach((p,i)=>TG.CloudStorage.setItem('s'+i,p));
-    TG.CloudStorage.setItem('n',String(parts.length));
+    parts.forEach((p,i)=>TG.CloudStorage.setItem(PFX+'s'+i,p));
+    TG.CloudStorage.setItem(PFX+'n',String(parts.length));
   }
 };
 let S=fresh(), tab='today', saveT=null;
@@ -324,5 +326,6 @@ document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&M&&ev.target.tagN
 render();
 Store.load().then(o=>{ if(o&&o.v){ S=Object.assign(fresh(),o); } render(); });
 </script>
+<script>if(TEST){const b=document.createElement('div');b.textContent='ТЕСТ';b.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9999;background:#e0453a;color:#fff;font:700 11px Rubik,sans-serif;letter-spacing:.1em;padding:3px 10px;border-radius:10px;pointer-events:none;opacity:.9';document.body.appendChild(b);}</script>
 </body>
 </html>
