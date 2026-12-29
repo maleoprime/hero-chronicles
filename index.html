@@ -125,6 +125,24 @@ input.in:focus{border-color:var(--acc)}
 .mg.full{background:linear-gradient(0deg,rgba(245,196,81,.07),rgba(245,196,81,.07)),var(--panel)}
 .mnav{display:flex;gap:6px;align-items:center}
 .mnav button{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;min-width:34px;height:32px;cursor:pointer;font-size:15px}
+.stage{position:relative;height:460px;margin-top:4px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 38%,#3a2c66 0%,#1d1736 55%,#120f24 100%)}
+.stage .rays{position:absolute;inset:0;background:conic-gradient(from 0deg at 50% 40%,transparent 0 20deg,rgba(180,140,255,.07) 30deg,transparent 45deg 110deg,rgba(245,196,81,.06) 125deg,transparent 140deg 200deg,rgba(180,140,255,.07) 215deg,transparent 230deg 290deg,rgba(245,196,81,.05) 305deg,transparent 320deg);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage .plat{position:absolute;left:50%;bottom:58px;width:240px;height:46px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(180,140,255,.55),rgba(180,140,255,.12) 55%,transparent 72%);animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.7;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
+.stage .fig{position:absolute;left:50%;bottom:66px;height:380px;transform:translateX(-50%);transform-origin:50% 100%;animation:breathe 4s ease-in-out infinite;-webkit-mask-image:radial-gradient(ellipse 48% 54% at 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 48% 54% at 50% 50%,#000 70%,transparent 100%)}
+@keyframes breathe{0%,100%{transform:translateX(-50%) translateY(0) scale(1)}50%{transform:translateX(-50%) translateY(-6px) scale(1.012)}}
+.stage .spark{position:absolute;bottom:80px;font-size:12px;opacity:0;animation:rise 6s linear infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-300px)}}
+.stage .plate{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 14px;background:linear-gradient(0deg,rgba(14,11,30,.96) 40%,rgba(14,11,30,0));text-align:center}
+.stage .plate b{font-size:22px;letter-spacing:.02em}
+.stage .lvl{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:#141127;background:var(--gold);border-radius:8px;padding:2px 8px;vertical-align:4px}
+.stage .plate .bar{max-width:240px;margin:8px auto 0}
+.stage .plate .bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.hstats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.hstats b{display:block;font-size:18px}
+.hstats span{font-size:11px;color:var(--muted)}
 .note{font-size:13px;color:var(--muted);margin:6px 2px 0;line-height:1.4}
 </style>
 </head>
@@ -289,7 +307,12 @@ function viewShop(){
 function viewHero(){
   const L=heroLevel(S.hero.xp);
   const res=S.results.slice().reverse().map(r=>{ const d=S.dirs.find(z=>z.id===r.dir); return `<div class="task" style="--c:${d?d.color:'#777'}"><div class="tm"><div class="tn">${esc(r.name)}</div><div class="meta">${d?esc(d.name):''} · ${r.d}${r.foe?' · ⚔ '+FOES[r.foe].name:''}</div></div></div>`; }).join('');
-  return `${hud()}<div class="card"><b>${esc(S.hero.name)}</b><div class="muted">Уровень ${L.l} · всего опыта ${S.hero.xp}</div><button class="btn sm" data-a="edit" style="margin-top:10px">✎ Миссия и направления</button></div><div class="sec"><h3>🏆 Результаты</h3><small>${S.results.length}</small></div>${res||'<div class="empty">Пока нет результатов.</div>'}<button class="btn wide" data-a="reset" style="margin-top:24px;color:var(--bad)">Начать заново</button>`; }
+  const sparks=[12,30,47,63,80].map((x,i)=>`<span class="spark" style="left:${x}%;animation-delay:${i*1.2}s">✦</span>`).join('');
+  const beaten=S.foes.reduce((a,f)=>a+(f.round-1)+(f.hp<=0?1:0),0);
+  return `<div class="stage"><div class="rays"></div><div class="plat"></div><img class="fig" src="img/hero.jpg" alt="Твой герой">${sparks}
+    <div class="plate"><b>${esc(S.hero.name)}</b><span class="lvl">Ур. ${L.l}</span><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">${L.cur} / ${L.need} опыта до уровня ${L.l+1}</div></div></div>
+  <div class="hstats"><div><b>${S.results.length}</b><span>результатов</span></div><div><b>${S.hero.gold} 🪙</b><span>монет</span></div><div><b>${beaten}</b><span>побед над врагами</span></div></div>
+  <div class="card"><div class="muted" style="font-size:12px">Миссия</div><div style="font-weight:600;margin-top:2px">${esc(S.mission)}</div><button class="btn sm" data-a="edit" style="margin-top:10px">✎ Миссия и направления</button></div><div class="sec"><h3>🏆 Результаты</h3><small>${S.results.length}</small></div>${res||'<div class="empty">Пока нет результатов.</div>'}<button class="btn wide" data-a="reset" style="margin-top:24px;color:var(--bad)">Начать заново</button>`; }
 function viewOnb(){
   const dirs=(window._od||PRESET_DIRS.slice(0,3));
   return `<div class="onb"><h1>⚔️ Хроники Героя</h1><div class="muted">Игра, где ты прокачиваешь себя по-настоящему: одна миссия, результаты вместо галочек и победы над внутренними врагами.</div>
