@@ -113,6 +113,19 @@ input.in:focus{border-color:var(--acc)}
 .bob{animation-name:bobs}
 @keyframes bobs{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .tabs button{font-size:10.5px}
+.tabs button{font-size:9.5px;min-width:0}
+.tabs button b{font-size:18px}
+.mg{border-left:4px solid var(--c)}
+.mgh{display:flex;align-items:flex-start;gap:10px}
+.mgt{flex:1;min-width:0;font-weight:600;line-height:1.3;cursor:pointer}
+.mgs{font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.mg .bar i{display:block;height:100%;background:var(--c);border-radius:5px}
+.mgp{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
+.mg.full .chk{background:var(--c)}
+.mg.full{background:linear-gradient(0deg,rgba(245,196,81,.07),rgba(245,196,81,.07)),var(--panel)}
+.mnav{display:flex;gap:6px;align-items:center}
+.mnav button{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;min-width:34px;height:32px;cursor:pointer;font-size:15px}
+.note{font-size:13px;color:var(--muted);margin:6px 2px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -135,12 +148,16 @@ const PRESET_DIRS=['Творчество','Навык','Проявленност
 
 const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const uid=()=>Math.random().toString(36).slice(2,10);
+const addDay=(k,n)=>{ const [y,m,d]=k.split('-').map(Number), x=new Date(y,m-1,d+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+const MON_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MON_NOM=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const human=k=>{ const [y,m,d]=k.split('-').map(Number); return d+' '+MON_GEN[m-1]; };
+const GSIZE={s:{n:'Малая',g:50},m:{n:'Средняя',g:150},l:{n:'Большая',g:300}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function plural(n,a,b,c){ n=Math.abs(n)%100; const n1=n%10; if(n>10&&n<20) return c; if(n1>1&&n1<5) return b; if(n1===1) return a; return c; }
 function heroLevel(xp){ let l=1,need=100; while(xp>=need){ xp-=need; l++; need=100+(l-1)*40; } return {l,cur:xp,need}; }
 function ladder(n){ let L=1,need=1; while(n>=need){ n-=need; L++; need=L; } return {L,cur:n,need}; }
 
-function fresh(){ return {v:1,onboarded:false,hero:{name:(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.first_name)||'Герой',xp:0,gold:0},mission:'',dirs:[],tasks:[],results:[],foes:Object.keys(FOES).map(id=>({id,hp:BOSS_HP,max:BOSS_HP,round:1})),shop:[{id:uid(),name:'Вечер сериала без чувства вины',icon:'🎬',price:50},{id:uid(),name:'Утро без будильника',icon:'😴',price:70},{id:uid(),name:'Вечер без планов',icon:'🛋️',price:150}],bag:[]}; }
+function fresh(){ return {v:1,onboarded:false,hero:{name:(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.first_name)||'Герой',xp:0,gold:0},mission:'',dirs:[],tasks:[],results:[],foes:Object.keys(FOES).map(id=>({id,hp:BOSS_HP,max:BOSS_HP,round:1})),months:{},shop:[{id:uid(),name:'Вечер сериала без чувства вины',icon:'🎬',price:50},{id:uid(),name:'Утро без будильника',icon:'😴',price:70},{id:uid(),name:'Вечер без планов',icon:'🛋️',price:150}],bag:[]}; }
 
 /* ---------- storage: Telegram CloudStorage (chunked) or localStorage ---------- */
 /* Тестовая копия (test.html) хранит данные отдельно, с приставкой t_, и не трогает основные. */
@@ -234,10 +251,33 @@ function viewPath(){
   </svg></div>`; }
 function viewToday(){
   const t=today(), list=S.tasks.filter(x=>x.day===t);
-  const rows=list.map(x=>{ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', D=DIFF[x.diff];
-    const subs=x.subs&&x.subs.length?x.subs:null, sd=subs?subs.filter(z=>z.done).length:0;
-    return `<div class="task ${x.done?'done':''} ${subs?'hs':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn" data-a="edit-task" data-id="${x.id}">${esc(x.name)}</div><div class="meta" data-a="edit-task" data-id="${x.id}">${subs?`${sd}/${subs.length} · `:''}${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'} · ✎</div>${subs?`<div class="subs">${subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="stog" data-t="${x.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }).join('');
+  const rows=list.map(taskRow).join('');
   return `${hud()}${pathStrip()}${missionCard()}<div class="sec"><h3>Дела на сегодня</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div>${rows||'<div class="empty">Пока пусто. Добавь первое дело.</div>'}<button class="btn main wide" data-a="newtask">＋ Дело</button>`; }
+function taskRow(x){ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', D=DIFF[x.diff];
+    const subs=x.subs&&x.subs.length?x.subs:null, sd=subs?subs.filter(z=>z.done).length:0;
+    return `<div class="task ${x.done?'done':''} ${subs?'hs':''}" style="--c:${c}"><button class="chk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button><div class="tm"><div class="tn" data-a="edit-task" data-id="${x.id}">${esc(x.name)}</div><div class="meta" data-a="edit-task" data-id="${x.id}">${subs?`${sd}/${subs.length} · `:''}${d?esc(d.name)+` · +${D.xp} опыта · +${D.g} 🪙`:'просто дело · без награды'} · ✎</div>${subs?`<div class="subs">${subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="stog" data-t="${x.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div><button class="x" data-a="del" data-id="${x.id}" aria-label="Удалить">×</button></div>`; }
+function viewYday(){
+  const y=addDay(today(),-1), list=S.tasks.filter(x=>x.day===y);
+  return `${hud()}<div class="sec"><h3>🌙 Вчера, ${human(y)}</h3><small>${list.filter(x=>x.done).length} из ${list.length}</small></div><div class="note">Сделал вчера, но не успел отметить? Отметь здесь, и это засчитается за вчера. Завтра этот день закроется.</div>${list.map(taskRow).join('')||'<div class="empty">На вчера дел не было. Если что-то сделал, добавь.</div>'}<button class="btn wide" data-a="newtask" data-id="y" style="margin-top:10px">＋ Дело за вчера</button>`; }
+let mOff=0;
+const ymOf=off=>{ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+off); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+function gProg(g){ return g.subs&&g.subs.length ? g.subs.filter(z=>z.done).length/g.subs.length : (g.done?1:0); }
+function gFind(ym,id){ return ((S.months||{})[ym]||[]).find(x=>x.id===id); }
+function gSettle(g){ const full=gProg(g)>=1, R=(GSIZE[g.size]||GSIZE.m).g;
+  if(full&&!g.paid){ g.paid=R; gain(0,R); toast(`🎯 Цель месяца выполнена! +${R} 🪙`); haptic(); }
+  else if(!full&&g.paid){ S.hero.gold=Math.max(0,S.hero.gold-g.paid); g.paid=0; } }
+function viewMonth(){
+  const ym=ymOf(mOff), [Y,Mo]=ym.split('-').map(Number), goals=(S.months||{})[ym]||[];
+  const done=goals.filter(g=>gProg(g)>=1).length, nowD=new Date(), left=mOff===0?new Date(Y,Mo,0).getDate()-nowD.getDate():null;
+  const card=g=>{ const d=S.dirs.find(z=>z.id===g.dir), c=d?d.color:'#f5c451', p=gProg(g), has=g.subs&&g.subs.length, R=GSIZE[g.size]||GSIZE.m;
+    return `<div class="card mg ${p>=1?'full':''}" style="--c:${c}"><div class="mgh">${has?'':`<button class="chk" data-a="gdone" data-id="${g.id}" aria-label="Цель выполнена">${g.done?'✓':''}</button>`}<div class="mgt" data-a="gedit" data-id="${g.id}">${esc(g.title)}<div class="mgs">${d?esc(d.name)+' · ':''}${R.n.toLowerCase()} цель · ✎</div></div></div>
+    <div class="bar"><i style="width:${p*100}%"></i></div><div class="mgp"><span>${Math.round(p*100)}%${p>=1?' · выполнено 🎉':''}</span><span>🏆 +${R.g} 🪙</span></div>
+    ${has?`<div class="subs">${g.subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="gsub" data-id="${g.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div>`; };
+  return `${hud()}<div class="sec"><h3>📆 ${MON_NOM[Mo-1]} ${Y}</h3><div class="mnav"><button data-a="mnav" data-id="-1" aria-label="Прошлый месяц">‹</button>${mOff?'<button data-a="mnav" data-id="0" style="font-size:12px;padding:0 8px">сейчас</button>':''}<button data-a="mnav" data-id="1" aria-label="Следующий месяц">›</button></div></div>
+  ${goals.length?`<div class="note">Целей выполнено: <b style="color:var(--ink)">${done} из ${goals.length}</b>${left!==null?` · до конца месяца ${left} ${plural(left,'день','дня','дней')}`:''}</div>`:''}
+  ${goals.map(card).join('')||'<div class="empty">Целей на этот месяц пока нет. Поставь 3–5 главных: что должно быть готово к концу месяца?</div>'}
+  <button class="btn main wide" data-a="gnew" style="margin-top:12px">＋ Цель на месяц</button>
+  <div class="note" style="margin-top:12px">Цель выполнена, когда закрыты все её шаги. Награда монетами зависит от размера: малая +50, средняя +150, большая +300. Миссию цели месяца не двигают: её двигают только результаты.</div>`; }
 function viewFoes(){
   return `${hud()}<div class="sec"><h3>Внутренние враги</h3></div><div class="muted">Голоса в голове, которые мешают миссии. Бьют их только результаты: при добавлении результата отметь, кого он победил.</div>`+
   S.foes.map(f=>{ const F=FOES[f.id], dead=f.hp<=0;
@@ -263,18 +303,19 @@ function viewOnb(){
 function render(){
   const app=document.getElementById('app');
   if(!S.onboarded){ app.innerHTML=viewOnb(); document.querySelector('.tabs')?.remove(); return; }
-  app.innerHTML=({today:viewToday,path:viewPath,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
+  app.innerHTML=({today:viewToday,yday:viewYday,month:viewMonth,path:viewPath,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
   let tb=document.querySelector('.tabs'); if(!tb){ tb=document.createElement('nav'); tb.className='tabs'; document.body.appendChild(tb); }
-  tb.innerHTML=[['today','📜','Сегодня'],['path','🗺️','Путь'],['foes','🐉','Враги'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
+  tb.innerHTML=[['today','📜','Сегодня'],['yday','🌙','Вчера'],['month','📆','Месяц'],['path','🗺️','Путь'],['foes','🐉','Враги'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
 }
 
 /* ---------- modal ---------- */
 let M=null;
-function openModal(type,id){ const et=type==='task'&&id?S.tasks.find(x=>x.id===id):null; M={type,id,d:type==='task'?(et?{name:et.name,dir:et.dir,diff:et.diff,subs:(et.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium',subs:[]}):type==='res'?{name:'',foe:''}:type==='rew'?{name:'',icon:'🎁',price:100}:{}}; drawModal(); }
+function openModal(type,id,extra){ const et=type==='task'&&id?S.tasks.find(x=>x.id===id):null; if(type==='goal'){ const g=id?gFind(ymOf(mOff),id):null; M={type,id,d:g?{name:g.title,dir:g.dir||'',size:g.size||'m',subs:(g.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:'',size:'m',subs:[]}}; return drawModal(); } M={type,id,day:extra,d:type==='task'?(et?{name:et.name,dir:et.dir,diff:et.diff,subs:(et.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium',subs:[]}):type==='res'?{name:'',foe:''}:type==='rew'?{name:'',icon:'🎁',price:100}:{}}; drawModal(); }
 function closeModal(){ M=null; document.getElementById('modal').innerHTML=''; }
 function chip(f,v,l,cur,c){ return `<button class="chip ${cur===v?'on':''}" ${c?`style="--c:${c}"`:''} data-a="pick" data-f="${f}" data-v="${v}">${l}</button>`; }
 function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
-  if(M.type==='task'){ h=`<h4>${M.id?'Дело':'Новое дело на сегодня'}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между подзадачами. Дело готово, когда отмечены все.</div>':''}`; }
+  if(M.type==='task'){ h=`<h4>${M.id?'Дело':M.day?'Новое дело за вчера':'Новое дело на сегодня'}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между подзадачами. Дело готово, когда отмечены все.</div>':''}`; }
+  if(M.type==='goal'){ h=`<h4>${M.id?'Цель месяца':'Новая цель на месяц'}</h4><input class="in" id="mName" placeholder="Что должно быть готово к концу месяца?" maxlength="90" value="${esc(d.name)}"><label class="f">Направление</label><div class="chips">${chip('dir','','Без направления',d.dir)}${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}</div><label class="f">Размер</label><div class="chips">${Object.entries(GSIZE).map(([k,v])=>chip('size',k,`${v.n} · +${v.g} 🪙`,d.size)).join('')}</div><label class="f">Шаги · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать шаг">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Шаг</button>${M.id?'<button class="btn wide" data-a="gdel" style="margin-top:14px;color:var(--bad)">Удалить цель</button>':''}`; }
   if(M.type==='res'){ const dir=S.dirs.find(x=>x.id===M.id); h=`<h4>Результат: ${esc(dir.name)}</h4><div class="muted">Результат — это то, что закончено и вышло в мир: готово, выпущено, показано. Не «поработал», а «сделал».</div><input class="in" id="mName" placeholder="Что готово?" maxlength="80" value="${esc(d.name)}" style="margin-top:10px"><label class="f">Кого из врагов победил этот результат?</label><div class="chips">${chip('foe','','Никого',d.foe)}${Object.entries(FOES).map(([k,f])=>chip('foe',k,f.icon+' '+f.name,d.foe,f.color)).join('')}</div><div class="muted" style="margin-top:8px">+${RESULT.xp} опыта · +${RESULT.g} 🪙${d.foe?` · −${RESULT.dmg} HP врагу`:''}</div>`; }
   if(M.type==='rew'){ h=`<h4>Своя награда</h4><label class="f">Что это?</label><input class="in" id="mName" maxlength="60" value="${esc(d.name)}" placeholder="Например: кофе в любимом месте"><div style="display:grid;grid-template-columns:80px 1fr;gap:10px"><div><label class="f">Значок</label><input class="in" id="mIcon" maxlength="4" value="${esc(d.icon)}"></div><div><label class="f">Цена в монетах</label><input class="in" id="mPrice" type="number" min="1" value="${d.price}"></div></div>`; }
   if(M.type==='stop'){ const i=+M.id, st=STOPS[i]; h=`<h4>${st[2]} Остановка ${i+1}</h4><div class="muted">Откроется на ${st[0]}-м результате. Назови её своей подцелью, например «первый выпущенный трек».</div><input class="in" id="mName" maxlength="40" value="${esc(stopName(i))}" style="margin-top:10px">${st[1]===null?'<div class="muted" style="margin-top:6px">Это финиш: по умолчанию здесь твоя миссия.</div>':''}`; }
@@ -287,7 +328,10 @@ function sync(){ if(!M) return; const v=id=>{ const e=document.getElementById(id
 function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
   if(M.type==='task'){ if(!name) return toast('Напиши, что сделать'); const subs=(d.subs||[]).map(z=>({id:z.id||uid(),name:(z.name||'').trim(),done:!!z.done})).filter(z=>z.name);
     if(M.id){ const t=S.tasks.find(x=>x.id===M.id); if(t){ if(t.done&&!(t.subs&&t.subs.length)) subs.forEach(z=>z.done=true); Object.assign(t,{name,dir:d.dir,diff:d.diff,subs}); if(subs.length) t.done=subs.every(z=>z.done); } }
-    else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:today(),done:false,subs}); }
+    else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:M.day==='y'?addDay(today(),-1):today(),done:false,subs}); }
+  if(M.type==='goal'){ if(!name) return toast('Напиши цель'); const ym=ymOf(mOff); S.months=S.months||{}; const L=S.months[ym]=S.months[ym]||[]; const subs=(d.subs||[]).map(z=>({id:z.id||uid(),name:(z.name||'').trim(),done:!!z.done})).filter(z=>z.name);
+    let g=M.id?L.find(x=>x.id===M.id):null; if(g){ if(g.done&&!(g.subs&&g.subs.length)) subs.forEach(z=>z.done=true); Object.assign(g,{title:name,dir:d.dir,size:d.size,subs}); if(subs.length) g.done=subs.every(z=>z.done); if(g.paid&&g.paid!==GSIZE[g.size].g&&gProg(g)>=1){ S.hero.gold=Math.max(0,S.hero.gold-g.paid); g.paid=0; } }
+    else { g={id:uid(),title:name,dir:d.dir,size:d.size,subs,done:false,paid:0}; L.push(g); } gSettle(g); }
   if(M.type==='res'){ if(!name) return toast('Напиши, что готово'); const id=M.id, foe=d.foe; closeModal(); addResult(id,name,foe); return; }
   if(M.type==='rew'){ if(!name) return toast('Напиши название'); S.shop.push({id:uid(),name,icon:(d.icon||'🎁').trim(),price:Math.max(1,parseInt(d.price,10)||1)}); }
   if(M.type==='stop'){ S.stopNames=S.stopNames||{}; const th=STOPS[+M.id][0]; if(name) S.stopNames[th]=name.slice(0,40); else delete S.stopNames[th]; }
@@ -304,9 +348,15 @@ document.addEventListener('click',ev=>{
   if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t){ const e=earnedOf(t); unpayTask(t,e.xp,e.g); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
   if(a==='edit-task') return openModal('task',id);
   if(a==='stog') return toggleSub(b.dataset.t,b.dataset.s);
-  if(a==='sadd'){ sync(); M.d.subs=M.d.subs||[]; M.d.subs.push({id:uid(),name:'',done:false}); drawModal(); setTimeout(()=>{ const e=document.getElementById('mSub'+(M.d.subs.length-1)); e&&e.focus(); },50); return; }
+  if(a==='sadd'){ sync(); M.d.subs=M.d.subs||[]; M.d.subs.push({id:uid(),name:'',done:false}); const k=M.d.subs.length-1; drawModal(); setTimeout(()=>{ const e=document.getElementById('mSub'+k); e&&e.focus(); },50); return; }
   if(a==='sdel'){ sync(); M.d.subs.splice(+b.dataset.i,1); return drawModal(); }
-  if(a==='newtask') return openModal('task');
+  if(a==='newtask') return openModal('task',null,id);
+  if(a==='gnew') return openModal('goal');
+  if(a==='gedit') return openModal('goal',id);
+  if(a==='gdel'){ const ym=ymOf(mOff), g=gFind(ym,M.id); if(g&&g.paid) S.hero.gold=Math.max(0,S.hero.gold-g.paid); S.months[ym]=(S.months[ym]||[]).filter(x=>x.id!==M.id); closeModal(); return commit(); }
+  if(a==='gdone'){ const g=gFind(ymOf(mOff),id); if(!g) return; g.done=!g.done; gSettle(g); return commit(); }
+  if(a==='gsub'){ const g=gFind(ymOf(mOff),id); if(!g) return; const z=g.subs.find(x=>x.id===b.dataset.s); z.done=!z.done; g.done=g.subs.every(x=>x.done); gSettle(g); return commit(); }
+  if(a==='mnav'){ mOff=id==='0'?0:mOff+(+id); return render(); }
   if(a==='res') return openModal('res',id);
   if(a==='newrew') return openModal('rew');
   if(a==='edit') return openModal('edit');
