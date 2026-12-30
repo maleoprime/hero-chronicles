@@ -48,6 +48,11 @@ button,input,select{font:inherit;color:inherit}
 .task .meta{font-size:12px;color:var(--muted)}
 .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 6px}
 .foe{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start}
+.fkind{font-size:12px;color:var(--c);font-weight:600;filter:brightness(1.4)}
+.fdesc{font-size:13px;color:var(--muted);margin:4px 0 8px;line-height:1.4}
+.fl{font-size:12px;color:var(--muted);margin-top:8px}
+.fdar{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px dashed var(--line);color:var(--muted)}
+.fdar.on{border-style:solid;border-color:var(--gold);color:var(--ink);background:rgba(245,196,81,.08)}
 .foe .face{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px;background:var(--c)}
 .foe .voice{font-style:italic;color:var(--muted);margin:2px 0 6px}
 .hp{height:14px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
@@ -167,9 +172,9 @@ const COLORS=['#b48cff','#ef8ad0','#ffa94d','#6fd3b0','#4fc3f7'];
 const DIFF={easy:{n:'Лёгкое',xp:10,g:5},medium:{n:'Среднее',xp:25,g:12},hard:{n:'Сложное',xp:50,g:25}};
 const RESULT={xp:40,g:20,dmg:50};
 const FOES={
-  ideal:{name:'Профессор Идеалкин',icon:'🧐',voice:'Можно лучше',color:'#c8423a',weapons:['Сделано лучше, чем идеально.','Не больше трёх попыток, потом показываешь.']},
-  deval:{name:'Обесценщик',icon:'🙄',voice:'Да кому это нужно',color:'#6b4fb0',weapons:['Доведи до конца, а решат другие.','Покажи хотя бы черновик и посмотри на реакцию.']},
-  imp:{name:'Самозванец',icon:'🎭',voice:'Кто ты такой?',color:'#3f7fb0',weapons:['Опыт появляется в деле, а не до него.','Все, кто умеет, когда-то начинали.']},
+  ideal:{name:'Кривое Зеркало',icon:'🪞',kind:'Тень перфекционизма',voice:'Можно лучше',color:'#c8423a',desc:'Держит перед тобой кривое зеркало: ты видишь только изъяны и переделываешь снова и снова, вместо того чтобы заметить, что уже хорошо, и выпустить.',dar:'Вкус',darD:'высокая планка, которая теперь работает на тебя',weapons:['Сделано лучше, чем идеально.','Не больше трёх попыток, потом показываешь.']},
+  deval:{name:'Серый Шептун',icon:'🌫️',kind:'Тень обесценивания',voice:'Да кому это нужно',color:'#6b4fb0',desc:'Нашёптывает, что всё зря, неинтересно и никому не нужно. Тушит огонь, как только он загорелся.',dar:'Ценность',darD:'умение видеть смысл в том, что ты сделал',weapons:['Доведи до конца, а решат другие.','Покажи хотя бы черновик и посмотри на реакцию.']},
+  imp:{name:'Страж Порога',icon:'🛡️',kind:'Тень самозванца',voice:'Ты ещё не дорос',color:'#3f7fb0',desc:'Стоит у ворот в большой мир и не пускает к людям. Говорит, что ты недостоин, ещё не мастер и тебе туда нельзя.',dar:'Смирение',darD:'честный взгляд на себя без страха',weapons:['Опыт появляется в деле, а не до него.','Все, кто умеет, когда-то начинали.']},
 };
 const BOSS_HP=300, BOSS_REW=150;
 const SHOP_CATS=[{k:'rest',icon:'🔥',name:'Привал',sub:'Отдых без чувства вины',range:'50–150'},{k:'tavern',icon:'🍺',name:'Таверна',sub:'Маленькие радости за небольшие деньги',range:'150–300'},{k:'adv',icon:'🗺️',name:'Приключения',sub:'Впечатления, которые запоминаются',range:'500–1500'},{k:'gear',icon:'🎒',name:'Снаряжение',sub:'Покупки, которые помогают в пути',range:'2000–5000'}];
@@ -220,7 +225,7 @@ function toast(msg){ const t=document.createElement('div'); t.className='toast';
 function gain(xp,g){ const before=heroLevel(S.hero.xp).l; S.hero.xp+=xp; S.hero.gold+=g; const after=heroLevel(S.hero.xp).l; if(after>before) setTimeout(()=>{ toast(`⭐ Новый уровень: ${after}!`); haptic(); },400); }
 function hitFoe(id,dmg){ const f=S.foes.find(x=>x.id===id); if(!f||f.hp<=0) return; f.hp=Math.max(0,f.hp-dmg);
   if(f.hp===0){ S.hero.gold+=BOSS_REW; const T=(S.trophies||{})[id]; if(T&&T.name) S.bag.push({id:uid(),name:T.name,icon:T.icon||'🏆',trophy:true,foe:id,round:f.round});
-    setTimeout(()=>{ toast(`🏆 ${FOES[id].name} повержен! +${BOSS_REW} 🪙${T&&T.name?'<br>Трофей ждёт в корзине':''}`); haptic(); },700); }
+    setTimeout(()=>{ toast(`🏆 Тень «${FOES[id].name}» повержена! +${BOSS_REW} 🪙<br>✨ Дар: ${FOES[id].dar}${T&&T.name?'<br>Трофей ждёт в корзине':''}`); haptic(); },700); }
   else setTimeout(()=>toast(`⚔️ Удар по «${FOES[id].name}»: −${dmg} HP`),350); }
 function rewOf(t){ const D=DIFF[t.diff]||DIFF.medium, k=t.dir==='none'?0:1; return {xp:D.xp*k,g:D.g*k}; }
 function earnedOf(t){ return t.earned || (t.done?rewOf(t):{xp:0,g:0}); }
@@ -313,7 +318,8 @@ function viewMonth(){
 function viewFoes(){
   return `${hud()}<div class="sec"><h3>🌑 Тени</h3></div><div class="muted">Тёмные духи внутри героя: голоса, которые мешают миссии. Ранить их могут только подвиги. Добавляя подвиг, отметь, какую Тень он ранил. Побеждённая Тень отдаёт трофей.</div>`+
   S.foes.map(f=>{ const F=FOES[f.id], dead=f.hp<=0;
-    return `<div class="card foe" style="--c:${F.color}"><div class="face">${F.icon}</div><div><b>${F.name}</b><div class="voice">«${F.voice}»</div>${dead?`<div style="color:var(--good);font-weight:600">🏆 Повержен</div><button class="btn sm" data-a="round" data-id="${f.id}" style="margin-top:6px">Он вернётся: раунд ${f.round+1}</button>`:`<div class="hp"><i style="width:${f.hp/f.max*100}%"></i><span>HP ${f.hp} / ${f.max}</span></div>`}<div class="muted" style="margin-top:4px">Раунд ${f.round}</div><ul class="weap">${F.weapons.map(w=>`<li>${w}</li>`).join('')}</ul></div></div>`; }).join(''); }
+    const gotDar=dead||f.round>1;
+    return `<div class="card foe" style="--c:${F.color}"><div class="face">${F.icon}</div><div><b>${F.name}</b><div class="fkind">${F.kind}</div><div class="voice">«${F.voice}»</div><div class="fdesc">${F.desc}</div>${dead?`<div style="color:var(--good);font-weight:600">🏆 Тень повержена</div><button class="btn sm" data-a="round" data-id="${f.id}" style="margin-top:6px">Она вернётся: раунд ${f.round+1}</button>`:`<div class="hp"><i style="width:${f.hp/f.max*100}%"></i><span>HP ${f.hp} / ${f.max}</span></div>`}<div class="muted" style="margin-top:4px">Раунд ${f.round}</div><div class="fl">Оружие против неё</div><ul class="weap">${F.weapons.map(w=>`<li>${w}</li>`).join('')}</ul><div class="fdar ${gotDar?'on':''}">${gotDar?'✨ Дар получен':'🔒 Дар за победу'}: <b>${F.dar}</b> — ${F.darD}</div></div></div>`; }).join(''); }
 function viewShop(){
   const card=i=>`<div class="item"><button class="ied" data-a="editrew" data-id="${i.id}" aria-label="Изменить">✎</button><div class="ic">${esc(i.icon)}</div><div class="inm">${esc(i.name)}</div><div class="pr">${i.price} 🪙</div><button class="btn sm ${S.hero.gold>=i.price?'main':''}" data-a="buy" data-id="${i.id}">${S.hero.gold>=i.price?'Взять':'Не хватает '+(i.price-S.hero.gold)}</button></div>`;
   const bag=S.bag.length?S.bag.map(b=>`<div class="task" style="--c:var(--gold)"><div style="font-size:24px">${esc(b.icon)}</div><div class="tm"><div class="tn">${esc(b.name)}</div>${b.trophy?`<div class="meta">🏆 Трофей за победу над Тенью «${FOES[b.foe]?FOES[b.foe].name:''}»</div>`:''}</div><button class="btn sm main" data-a="use" data-id="${b.id}">Получить</button></div>`).join(''):'<div class="empty">Корзина пуста. Возьми награду в лавке, и она будет ждать здесь, пока не захочешь ею воспользоваться.</div>';
@@ -412,7 +418,7 @@ document.addEventListener('click',ev=>{
   if(a==='pick'){ sync(); if(b.dataset.f==='none') M.d.dir='none'; else M.d[b.dataset.f]=b.dataset.v; return drawModal(); }
   if(a==='mclose') return closeModal();
   if(a==='msave') return saveModal();
-  if(a==='round'){ const f=S.foes.find(x=>x.id===id); f.round++; f.max=Math.round(BOSS_HP*(1+0.5*(f.round-1))); f.hp=f.max; toast(`${FOES[id].name} вернулся сильнее: ${f.max} HP`); return commit(); }
+  if(a==='round'){ const f=S.foes.find(x=>x.id===id); f.round++; f.max=Math.round(BOSS_HP*(1+0.5*(f.round-1))); f.hp=f.max; toast(`${FOES[id].name} вернулась сильнее: ${f.max} HP`); return commit(); }
   if(a==='buy'){ const i=S.shop.find(x=>x.id===id); if(S.hero.gold<i.price) return toast(`Не хватает ${i.price-S.hero.gold} 🪙`); S.hero.gold-=i.price; S.bag.push({id:uid(),name:i.name,icon:i.icon}); toast(`${esc(i.icon)} В корзине`); haptic(); return commit(); }
   if(a==='use'){ const i=S.bag.find(x=>x.id===id); S.bag=S.bag.filter(x=>x.id!==id); toast(`${esc(i.icon)} Наслаждайся, ты заработал`); return commit(); }
   if(a==='reset'){ const go=()=>{ S=fresh(); tab='today'; save(); render(); }; if(TG&&TG.showConfirm) TG.showConfirm('Удалить весь прогресс и начать новое странствие?',ok=>ok&&go()); else if(confirm('Удалить весь прогресс и начать новое странствие?')) go(); return; }
