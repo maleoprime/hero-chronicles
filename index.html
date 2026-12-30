@@ -54,6 +54,15 @@ button,input,select{font:inherit;color:inherit}
 .wico{font-size:56px;line-height:1;margin:6px 0 6px;animation:pop .5s ease-out}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .wrew{margin:12px 0 4px;color:var(--gold);font-weight:600}
+.ava.face{background-color:#2b2452;background-repeat:no-repeat;font-size:0}
+.stage .fig.cut{-webkit-mask-image:none;mask-image:none;height:390px;bottom:60px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.hpick{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+.hpick.grid{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
+.hcard{flex:none;width:78px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 4px;cursor:pointer;color:var(--ink);font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:start}
+.hpick.grid .hcard{width:auto}
+.hcard.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+.hpi{display:block;width:100%;height:96px;background-size:contain;background-repeat:no-repeat;background-position:50% 100%;border-radius:8px;background-color:#1b1634}
+.hpick.grid .hpi{height:130px}
 .seg2{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:12px}
 .seg2 button{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:10px;cursor:pointer;font-weight:600}
 .seg2 button.on{background:var(--panel2);color:var(--ink)}
@@ -211,6 +220,10 @@ const BOSS_HP=300, BOSS_REW=150;
 const PROLOGUE={name:'Песочник',icon:'⏳',kind:'Тень откладывания',voice:'Начну завтра',color:'#8a7a5c',desc:'Тёмный колдун с песочными часами. Сыплет тебе в глаза сонный песок и растягивает время: кажется, что его бесконечно много, и всё можно потом. Так ты день за днём говоришь «завтра» и не делаешь первый шаг, а песок тем временем утекает: колдун ворует твоё время и питается им.',dar:'Песок Момента',darD:'ты снял с часов тёмные чары, и теперь они помогают тебе: песок отсчитывает твой момент. Ты чувствуешь его и не откладываешь — подумал и сразу делаешь хотя бы маленький шаг, хотя бы план в черновике. Никаких «завтра»',rew:50};
 const PLACES={'Кузница':{icon:'⚒',what:'творчество',hint:'где ты создаёшь: треки, продукт, своё дело'},'Тренировочный зал':{icon:'🗡',what:'навык',hint:'где оттачиваешь мастерство: вокал, игра, учёба'},'Арена':{icon:'🏟',what:'проявленность',hint:'где выходишь к людям: онлайн и офлайн'},'Крепость':{icon:'🏰',what:'опора',hint:'что держит тебя в силе: деньги, тело, дух'}};
 const placeOf=name=>{ const k=String(name||'').replace(/^[^А-Яа-яЁёA-Za-z]+/,'').trim(); return PLACES[k]?Object.assign({name:k},PLACES[k]):null; };
+const HEROES=[{id:'bard',img:'img/hero.jpg',name:'Бард',jpg:true,fy:'22%'},{id:'m1',img:'img/h/m1.webp',name:'Следопыт'},{id:'m2',img:'img/h/m2.webp',name:'Книжник'},{id:'m3',img:'img/h/m3.webp',name:'Воин'},{id:'m4',img:'img/h/m4.webp',name:'Мастер'},{id:'f1',img:'img/h/f1.webp',name:'Певица'},{id:'f2',img:'img/h/f2.webp',name:'Следопытка'},{id:'f3',img:'img/h/f3.webp',name:'Чародейка'},{id:'f4',img:'img/h/f4.webp',name:'Травница'}];
+const heroOf=id=>HEROES.find(h=>h.id===id)||HEROES[0];
+const faceStyle=H=>`background-image:url('${H.img}');background-size:${H.jpg?'330%':'300%'};background-position:50% ${H.fy||'3%'}`;
+const heroPicker=(cur,act)=>`<div class="hpick">${HEROES.map(H=>`<button class="hcard ${cur===H.id?'on':''}" data-a="${act}" data-id="${H.id}"><span class="hpi" style="background-image:url('${H.img}')${H.jpg?';background-size:cover':''}"></span><span>${H.name}</span></button>`).join('')}</div>`;
 const SHOP_CATS=[{k:'rest',icon:'🔥',name:'Привал',sub:'Отдых без чувства вины',range:'50–150'},{k:'tavern',icon:'🍺',name:'Таверна',sub:'Маленькие радости за небольшие деньги',range:'150–300'},{k:'adv',icon:'🗺️',name:'Приключения',sub:'Впечатления, которые запоминаются',range:'500–1500'},{k:'gear',icon:'🎒',name:'Снаряжение',sub:'Покупки, которые помогают в пути',range:'2000–5000'}];
 const SHOP_DEF=()=>[['rest','Вечер кино без чувства вины','🎬',50],['rest','Утро без будильника','😴',70],['rest','Вечер без планов','🛋️',150],['tavern','Кофе в любимом месте','☕',150],['tavern','Любимый десерт','🍰',200],['tavern','Массаж','💆',300],['adv','Картинг или квест','🏎️',600],['adv','Концерт','🎫',900],['adv','Поездка на выходные','🧳',1500],['gear','Книга или курс для дела','📚',2000],['gear','Новый инструмент для дела','🛠️',5000]].map(([cat,name,icon,price])=>({id:uid(),cat,name,icon,price}));
 const TROPHY_DEF=()=>({ideal:{name:'День для себя: всё, что захочешь',icon:'🌅'},deval:{name:'Отметить с друзьями',icon:'🥂'},imp:{name:'Покупка, о которой давно мечтал',icon:'🎁'}});
@@ -289,7 +302,7 @@ function addResult(dirId,name,foe){ const stopBefore=pathPos().i; const dir=S.di
 
 /* ---------- views ---------- */
 function hud(){ const L=heroLevel(S.hero.xp);
-  return `<div class="hud"><div class="ava">🦸</div><div style="flex:1;min-width:0"><div class="nm">${esc(S.hero.name)}</div><div class="lv">Уровень ${L.l} · ${L.cur}/${L.need} опыта</div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div></div><div class="gold">${S.hero.gold} 🪙</div></div>`; }
+  return `<div class="hud"><div class="ava face" style="${faceStyle(heroOf(S.hero.av))}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(S.hero.name)}</div><div class="lv">Уровень ${L.l} · ${L.cur}/${L.need} опыта</div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div></div><div class="gold">${S.hero.gold} 🪙</div></div>`; }
 function missionCard(){
   const dirs=S.dirs.map(d=>{ const n=S.results.filter(r=>r.dir===d.id).length, L=ladder(n);
     return `<div class="dir" style="--c:${d.color}"><div class="row1"><span>${esc(d.name)}${placeOf(d.name)?`<span class="dhint"> · ${placeOf(d.name).what}</span>`:''}</span><span class="lvl">ур. ${L.L}</span></div><div class="segs">${[...Array(L.need)].map((_,i)=>`<i class="${i<L.cur?'on':''}"></i>`).join('')}</div><div class="row2"><span class="muted">${L.cur} из ${L.need} ${plural(L.need,'подвига','подвигов','подвигов')} до ур. ${L.L+1}</span><button class="btn sm c" style="--c:${d.color}" data-a="res" data-id="${d.id}">＋ Подвиг</button></div></div>`; }).join('');
@@ -390,9 +403,9 @@ function viewHero(){
   const res=S.results.slice().reverse().map(r=>{ const d=S.dirs.find(z=>z.id===r.dir); return `<div class="task" style="--c:${d?d.color:'#777'}"><div class="tm"><div class="tn">${esc(r.name)}</div><div class="meta">${d?esc(d.name):''} · ${r.d}${r.foe?' · ⚔ '+FOES[r.foe].name:''}</div></div></div>`; }).join('');
   const sparks=[12,30,47,63,80].map((x,i)=>`<span class="spark" style="left:${x}%;animation-delay:${i*1.2}s">✦</span>`).join('');
   const beaten=S.foes.reduce((a,f)=>a+(f.round-1)+(f.hp<=0?1:0),0)+(S.onboarded?1:0);
-  return `<div class="stage"><div class="rays"></div><div class="plat"></div><img class="fig" src="img/hero.jpg" alt="Твой герой">${sparks}
+  return `<div class="stage"><div class="rays"></div><div class="plat"></div><img class="fig ${heroOf(S.hero.av).jpg?'':'cut'}" src="${heroOf(S.hero.av).img}" alt="Твой герой">${sparks}
     <div class="plate"><b>${esc(S.hero.name)}</b><span class="lvl">Ур. ${L.l}</span><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">${L.cur} / ${L.need} опыта до уровня ${L.l+1}</div></div></div>
-  <div class="hstats"><div><b>${S.results.length}</b><span>подвигов</span></div><div><b>${S.hero.gold} 🪙</b><span>монет</span></div><div><b>${beaten}</b><span>побед над Тенями</span></div></div>
+  <button class="btn sm" data-a="avopen" style="display:block;margin:10px auto 0">🔄 Сменить героя</button><div class="hstats"><div><b>${S.results.length}</b><span>подвигов</span></div><div><b>${S.hero.gold} 🪙</b><span>монет</span></div><div><b>${beaten}</b><span>побед над Тенями</span></div></div>
   <div class="card"><div class="muted" style="font-size:12px">Миссия</div><div style="font-weight:600;margin-top:2px">${esc(S.mission)}</div><button class="btn sm" data-a="edit" style="margin-top:10px">✎ Миссия и места силы</button></div><div class="sec"><h3>🏆 Подвиги</h3><small>${S.results.length}</small></div>${res||'<div class="empty">Пока нет подвигов.</div>'}<details class="card gloss"><summary>📖 Словарь странника</summary>
   <p><b>Миссия</b> — главная цель, к которой ты идёшь.</p>
   <p><b>Места силы</b> — пути к миссии:</p><ul><li>⚒ <b>Кузница</b> — творчество, где ты создаёшь</li><li>🗡 <b>Тренировочный зал</b> — навык, где оттачиваешь мастерство</li><li>🏟 <b>Арена</b> — проявленность, где выходишь к людям</li><li>🏰 <b>Крепость</b> — опора, что держит тебя в силе</li></ul>
@@ -405,7 +418,7 @@ function viewHero(){
 function viewOnb(){
   const dirs=(window._od||PRESET_DIRS.slice(0,3));
   return `<div class="onb"><h1>⚔️ Хроники Героя</h1><div class="muted">Игра, где ты прокачиваешь себя по-настоящему: одна миссия, подвиги вместо галочек и победы над своими Тенями.</div>
-  <label class="f">Как зовут героя?</label><input class="in" id="oName" value="${esc(S.hero.name)}" maxlength="24">
+  <label class="f">Выбери своего героя</label>${heroPicker(window._oav||S.hero.av||'bard','opick')}<label class="f">Как зовут героя?</label><input class="in" id="oName" value="${esc(S.hero.name)}" maxlength="24">
   <div class="pro"><div class="proh">⏳ Первая Тень уже здесь</div><div>Песочник, Тень откладывания, шепчет: «Начну завтра». Заполни три поля и нажми «Начать странствие» — и ты победишь его прямо сейчас.</div></div>
   <label class="f">Твоя миссия — одной фразой</label><div class="note" style="margin:0 0 4px">Где ты хочешь оказаться? То, что появится в мире благодаря тебе.</div><input class="in" id="oMission" placeholder="Например: запустить своё приложение" maxlength="80" value="${esc(window._om||'')}">
   <label class="f">Места силы, через которые ты идёшь к миссии (2–4)</label><div class="note" style="margin:0 0 4px">⚒ Кузница — где создаёшь. 🗡 Тренировочный зал — где оттачиваешь навык. 🏟 Арена — где выходишь к людям. 🏰 Крепость — что держит тебя в силе. Можно переименовать под себя.</div><div class="note" style="margin:0 0 6px">Оставь только то, что двигает миссию. Хватит 2–3 мест.</div>
@@ -427,6 +440,7 @@ function openModal(type,id,extra){ const et=type==='task'&&id?S.tasks.find(x=>x.
 function closeModal(){ M=null; document.getElementById('modal').innerHTML=''; }
 function chip(f,v,l,cur,c){ return `<button class="chip ${cur===v?'on':''}" ${c?`style="--c:${c}"`:''} data-a="pick" data-f="${f}" data-v="${v}">${l}</button>`; }
 function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
+  if(M.type==='avatar'){ document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet"><h4>Выбери героя</h4>${heroPicker(S.hero.av||'bard','avpick').replace('class="hpick"','class="hpick grid"')}<button class="btn wide" data-a="mclose" style="margin-top:14px">Закрыть</button></div></div>`; return; }
   if(M.type==='reset'){ document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet" style="text-align:center"><div style="font-size:44px">🌅</div><h4>Начать новое странствие?</h4><div class="muted">Весь прогресс сотрётся: уровень, монеты, подвиги, задания, вехи и награды. Вернуть его будет нельзя.</div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn" data-a="mclose" style="flex:1">Отмена</button><button class="btn" data-a="doreset" style="flex:2;background:var(--bad);border-color:var(--bad);color:#1a0d0d;font-weight:700">Да, начать заново</button></div></div></div>`; return; }
   if(M.type==='win'){ const P=PROLOGUE; document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet win"><div class="wico">🏆</div><h4>Первая победа!</h4><div>Ты одолел Тень <b>${P.icon} ${P.name}</b>, которая шепчет «${P.voice}». Ты не стал ждать — ты начал.</div><div class="wrew">+${P.rew} 🪙 · ✨ Дар: <b>${P.dar}</b></div><div class="note">Дальше на пути ждут другие Тени. Ранить их могут только подвиги — законченные шаги, которые можно показать или проверить.</div><button class="btn main wide" data-a="mclose" style="margin-top:14px">В путь!</button></div></div>`; return; }
   if(M.type==='task'){ h=`<h4>${M.id?'Задание':d.day==='inbox'?'Новое дело в список':'Новое задание · '+dayLabel(d.day).toLowerCase()}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${(()=>{ const x=S.dirs.find(z=>z.id===d.dir), P=x&&placeOf(x.name); return P?`<div class="note" style="margin:6px 0 0">${P.icon} ${P.name} — ${P.what}: ${P.hint}</div>`:''; })()}${(()=>{ const t=today(), opts=['inbox',...(d.day&&d.day!=='inbox'&&d.day<t?[d.day]:[]),...[...Array(7)].map((_,i)=>addDay(t,i))]; if(d.day&&d.day!=='inbox'&&d.day>addDay(t,6)) opts.push(d.day); return `<label class="f">Когда</label><div class="chips">${opts.map(k=>chip('day',k,k==='inbox'?'📥 В список':dayLabel(k),d.day)).join('')}</div>`; })()}${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между шагами. Задание готово, когда отмечены все.</div>':''}`; }
@@ -473,6 +487,9 @@ document.addEventListener('click',ev=>{
   if(a==='gdel'){ const ym=ymOf(mOff), g=gFind(ym,M.id); if(g&&g.paid) S.hero.gold=Math.max(0,S.hero.gold-g.paid); S.months[ym]=(S.months[ym]||[]).filter(x=>x.id!==M.id); closeModal(); return commit(); }
   if(a==='gdone'){ const g=gFind(ymOf(mOff),id); if(!g) return; g.done=!g.done; gSettle(g); return commit(); }
   if(a==='gsub'){ const g=gFind(ymOf(mOff),id); if(!g) return; const z=g.subs.find(x=>x.id===b.dataset.s); z.done=!z.done; g.done=g.subs.every(x=>x.done); gSettle(g); return commit(); }
+  if(a==='opick'){ window._om=(document.getElementById('oMission')||{}).value||window._om; const n=document.getElementById('oName'); if(n) S.hero.name=n.value.trim()||S.hero.name; window._od=[...document.querySelectorAll('[data-di]')].map(e=>e.value); window._oav=id; return render(); }
+  if(a==='avopen'){ M={type:'avatar',d:{}}; return drawModal(); }
+  if(a==='avpick'){ S.hero.av=id; closeModal(); return commit(); }
   if(a==='pmode'){ planMode=id; return render(); }
   if(a==='wnav'){ wOff=id==='0'?0:wOff+(+id); return render(); }
   if(a==='qadd'){ const e=document.getElementById('qIn'), v=(e&&e.value||'').trim(); if(!v) return; S.tasks.push({id:uid(),name:v,dir:'none',diff:'medium',day:'inbox',done:false,subs:[]}); commit(); const n=document.getElementById('qIn'); n&&n.focus(); return; }
@@ -490,13 +507,13 @@ document.addEventListener('click',ev=>{
   if(a==='buy'){ const i=S.shop.find(x=>x.id===id); if(S.hero.gold<i.price) return toast(`Не хватает ${i.price-S.hero.gold} 🪙`); S.hero.gold-=i.price; S.bag.push({id:uid(),name:i.name,icon:i.icon}); toast(`${esc(i.icon)} В корзине`); haptic(); return commit(); }
   if(a==='use'){ const i=S.bag.find(x=>x.id===id); S.bag=S.bag.filter(x=>x.id!==id); toast(`${esc(i.icon)} Наслаждайся, ты заработал`); return commit(); }
   if(a==='reset'){ M={type:'reset',d:{}}; return drawModal(); }
-  if(a==='doreset'){ closeModal(); S=fresh(); tab='today'; window._om=''; window._od=null; save(); render(); window.scrollTo(0,0); return; }
+  if(a==='doreset'){ closeModal(); S=fresh(); tab='today'; window._om=''; window._od=null; window._oav=null; save(); render(); window.scrollTo(0,0); return; }
   if(a==='oadd'||a==='odel'||a==='ostart'){
     const dirs=[...document.querySelectorAll('[data-di]')].map(e=>e.value); window._om=document.getElementById('oMission').value; S.hero.name=document.getElementById('oName').value.trim()||S.hero.name;
     if(a==='oadd'){ dirs.push(PRESET_DIRS[dirs.length]||'Новое место силы'); window._od=dirs; return render(); }
     if(a==='odel'){ dirs.splice(+b.dataset.i,1); window._od=dirs; return render(); }
     const clean=dirs.map(x=>x.trim()).filter(Boolean); if(!window._om.trim()) return toast('Напиши свою миссию'); if(clean.length<2) return toast('Нужно хотя бы 2 места силы');
-    S.mission=window._om.trim(); S.dirs=clean.slice(0,4).map((n,i)=>({id:uid(),name:n,color:COLORS[i]})); S.onboarded=true; S.prologue={d:today()}; S.hero.gold+=PROLOGUE.rew; haptic(); save(); render(); M={type:'win',d:{}}; return drawModal();
+    S.mission=window._om.trim(); S.dirs=clean.slice(0,4).map((n,i)=>({id:uid(),name:n,color:COLORS[i]})); S.onboarded=true; S.hero.av=window._oav||S.hero.av||'bard'; S.prologue={d:today()}; S.hero.gold+=PROLOGUE.rew; haptic(); save(); render(); M={type:'win',d:{}}; return drawModal();
   }
 });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&M&&ev.target.tagName==='INPUT'){ ev.preventDefault(); saveModal(); } else if(ev.key==='Enter'&&ev.target.id==='qIn'){ ev.preventDefault(); const b=document.querySelector('[data-a=qadd]'); b&&b.click(); } });
