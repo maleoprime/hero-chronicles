@@ -54,6 +54,25 @@ button,input,select{font:inherit;color:inherit}
 .wico{font-size:56px;line-height:1;margin:6px 0 6px;animation:pop .5s ease-out}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .wrew{margin:12px 0 4px;color:var(--gold);font-weight:600}
+.seg2{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:12px}
+.seg2 button{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:10px;cursor:pointer;font-weight:600}
+.seg2 button.on{background:var(--panel2);color:var(--ink)}
+.quick{display:flex;gap:8px;margin-top:8px}
+.quick .in{flex:1}
+.wday{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.wday.now{border-color:var(--gold)}
+.wday.past{opacity:.6}
+.wdh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.wdh b{color:var(--ink);font-size:14px}
+.wdh em{font-style:normal;color:var(--gold);font-size:12px}
+.wdc{margin-left:auto}
+.wplus{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:28px;height:26px;cursor:pointer}
+.wt{display:flex;align-items:center;gap:8px;margin-top:6px}
+.wchk{width:22px;height:22px;border-radius:6px;border:2px solid var(--c);background:transparent;cursor:pointer;color:#141127;font-size:12px;font-weight:700;flex:none;display:grid;place-items:center}
+.wt.done .wchk{background:var(--c)}
+.wdot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;margin:0 7px}
+.wname{background:none;border:0;color:var(--ink);text-align:left;cursor:pointer;padding:2px 0;font-size:14px;flex:1;min-width:0}
+.wt.done .wname{text-decoration:line-through;color:var(--muted)}
 .dhint{font-weight:400;color:var(--muted);font-size:12.5px}
 .gloss summary{cursor:pointer;font-weight:600;list-style:none}
 .gloss summary::-webkit-details-marker{display:none}
@@ -318,6 +337,26 @@ function gFind(ym,id){ return ((S.months||{})[ym]||[]).find(x=>x.id===id); }
 function gSettle(g){ const full=gProg(g)>=1, R=(GSIZE[g.size]||GSIZE.m).g;
   if(full&&!g.paid){ g.paid=R; gain(0,R); toast(`🎯 Цель месяца выполнена! +${R} 🪙`); haptic(); }
   else if(!full&&g.paid){ S.hero.gold=Math.max(0,S.hero.gold-g.paid); g.paid=0; } }
+let planMode='week', wOff=0;
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const dowOf=k=>{ const [y,m,d]=k.split('-').map(Number); return (new Date(y,m-1,d).getDay()+6)%7; };
+const dayLabel=k=>{ const t=today(); return k===t?'Сегодня':k===addDay(t,1)?'Завтра':k===addDay(t,-1)?'Вчера':WD[dowOf(k)]+', '+human(k); };
+function viewPlan(){ return `${hud()}<div class="seg2"><button class="${planMode==='week'?'on':''}" data-a="pmode" data-id="week">🗓 Неделя</button><button class="${planMode==='month'?'on':''}" data-a="pmode" data-id="month">📆 Месяц</button></div>${planMode==='week'?viewWeek():viewMonth()}`; }
+function wRow(x){ const d=S.dirs.find(z=>z.id===x.dir), c=d?d.color:'#7a7499', t=today(), can=x.day===t||x.day===addDay(t,-1)||x.day==='inbox';
+  return `<div class="wt ${x.done?'done':''}" style="--c:${c}">${can?`<button class="wchk" data-a="tog" data-id="${x.id}" aria-label="Отметить">${x.done?'✓':''}</button>`:'<span class="wdot"></span>'}<button class="wname" data-a="edit-task" data-id="${x.id}">${esc(x.name)}${x.subs&&x.subs.length?` <span class="muted">${x.subs.filter(z=>z.done).length}/${x.subs.length}</span>`:''}</button></div>`; }
+function viewWeek(){
+  const t=today(), mon=addDay(t,-dowOf(t)+7*wOff), days=[...Array(7)].map((_,i)=>addDay(mon,i));
+  const inbox=S.tasks.filter(x=>x.day==='inbox'&&!x.done);
+  const label=wOff===0?'Эта неделя':wOff===1?'Следующая неделя':wOff===-1?'Прошлая неделя':`${human(days[0])} – ${human(days[6])}`;
+  const card=k=>{ const L=S.tasks.filter(x=>x.day===k), dn=L.filter(x=>x.done).length, past=k<addDay(t,-1);
+    if(wOff===0&&past&&!L.length) return '';
+    return `<div class="wday ${k===t?'now':''} ${past?'past':''}"><div class="wdh"><b>${WD[dowOf(k)]}</b><span>${human(k)}</span>${k===t?'<em>сегодня</em>':''}<span class="wdc">${L.length?dn+'/'+L.length:''}</span>${past?'':`<button class="wplus" data-a="newtask" data-id="${k}" aria-label="Задание на этот день">＋</button>`}</div>${L.map(wRow).join('')}</div>`; };
+  return `<div class="sec"><h3>📥 Список дел</h3><small>${inbox.length||''}</small></div>
+  <div class="quick"><input class="in" id="qIn" maxlength="80" placeholder="Закинуть в список: сходить в банк"><button class="btn main" data-a="qadd">＋</button></div>
+  ${inbox.map(wRow).join('')||'<div class="note">Накидай сюда всё, что нужно сделать, а потом раскидай по дням: нажми на дело и выбери день.</div>'}
+  <div class="sec" style="margin-top:20px"><h3>🗓 ${label}</h3><div class="mnav"><button data-a="wnav" data-id="-1" aria-label="Прошлая неделя">‹</button>${wOff?'<button data-a="wnav" data-id="0" style="font-size:12px;padding:0 8px">сейчас</button>':''}<button data-a="wnav" data-id="1" aria-label="Следующая неделя">›</button></div></div>
+  ${days.map(card).join('')}
+  <div class="note" style="margin-top:10px">Нажми на задание, чтобы перенести его на другой день или в список. Отметить выполненным можно сегодня и вчера.</div>`; }
 function viewMonth(){
   const ym=ymOf(mOff), [Y,Mo]=ym.split('-').map(Number), goals=(S.months||{})[ym]||[];
   const done=goals.filter(g=>gProg(g)>=1).length, nowD=new Date(), left=mOff===0?new Date(Y,Mo,0).getDate()-nowD.getDate():null;
@@ -325,7 +364,7 @@ function viewMonth(){
     return `<div class="card mg ${p>=1?'full':''}" style="--c:${c}"><div class="mgh">${has?'':`<button class="chk" data-a="gdone" data-id="${g.id}" aria-label="Цель выполнена">${g.done?'✓':''}</button>`}<div class="mgt" data-a="gedit" data-id="${g.id}">${esc(g.title)}<div class="mgs">${d?esc(d.name)+' · ':''}${R.n.toLowerCase()} цель · ✎</div></div></div>
     <div class="bar"><i style="width:${p*100}%"></i></div><div class="mgp"><span>${Math.round(p*100)}%${p>=1?' · выполнено 🎉':''}</span><span>🏆 +${R.g} 🪙</span></div>
     ${has?`<div class="subs">${g.subs.map(z=>`<button class="sub ${z.done?'on':''}" data-a="gsub" data-id="${g.id}" data-s="${z.id}"><span class="sb">${z.done?'✓':''}</span><span class="sn">${esc(z.name)}</span></button>`).join('')}</div>`:''}</div>`; };
-  return `${hud()}<div class="sec"><h3>📆 ${MON_NOM[Mo-1]} ${Y}</h3><div class="mnav"><button data-a="mnav" data-id="-1" aria-label="Прошлый месяц">‹</button>${mOff?'<button data-a="mnav" data-id="0" style="font-size:12px;padding:0 8px">сейчас</button>':''}<button data-a="mnav" data-id="1" aria-label="Следующий месяц">›</button></div></div>
+  return `<div class="sec"><h3>📆 ${MON_NOM[Mo-1]} ${Y}</h3><div class="mnav"><button data-a="mnav" data-id="-1" aria-label="Прошлый месяц">‹</button>${mOff?'<button data-a="mnav" data-id="0" style="font-size:12px;padding:0 8px">сейчас</button>':''}<button data-a="mnav" data-id="1" aria-label="Следующий месяц">›</button></div></div>
   ${goals.length?`<div class="note">Целей выполнено: <b style="color:var(--ink)">${done} из ${goals.length}</b>${left!==null?` · до конца месяца ${left} ${plural(left,'день','дня','дней')}`:''}</div>`:''}
   ${goals.map(card).join('')||'<div class="empty">Целей на этот месяц пока нет. Поставь 3–5 главных: что должно быть готово к концу месяца?</div>'}
   <button class="btn main wide" data-a="gnew" style="margin-top:12px">＋ Цель на месяц</button>
@@ -377,20 +416,20 @@ function viewOnb(){
 function render(){
   const app=document.getElementById('app');
   if(!S.onboarded){ app.innerHTML=viewOnb(); document.querySelector('.tabs')?.remove(); return; }
-  app.innerHTML=({today:viewToday,yday:viewYday,month:viewMonth,path:viewPath,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
+  app.innerHTML=({today:viewToday,yday:viewYday,month:viewPlan,plan:viewPlan,path:viewPath,foes:viewFoes,shop:viewShop,hero:viewHero}[tab])();
   let tb=document.querySelector('.tabs'); if(!tb){ tb=document.createElement('nav'); tb.className='tabs'; document.body.appendChild(tb); }
-  tb.innerHTML=[['today','📜','Сегодня'],['yday','🌙','Вчера'],['month','📆','Месяц'],['path','🗺️','Карта'],['foes','🌑','Тени'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
+  tb.innerHTML=[['today','📜','Сегодня'],['yday','🌙','Вчера'],['plan','📅','План'],['path','🗺️','Карта'],['foes','🌑','Тени'],['shop','🎁','Лавка'],['hero','🦸','Герой']].map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}"><b>${i}</b>${n}</button>`).join('');
 }
 
 /* ---------- modal ---------- */
 let M=null;
-function openModal(type,id,extra){ const et=type==='task'&&id?S.tasks.find(x=>x.id===id):null; if(type==='goal'){ const g=id?gFind(ymOf(mOff),id):null; M={type,id,d:g?{name:g.title,dir:g.dir||'',size:g.size||'m',subs:(g.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:'',size:'m',subs:[]}}; return drawModal(); } M={type,id,day:extra,d:type==='task'?(et?{name:et.name,dir:et.dir,diff:et.diff,subs:(et.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium',subs:[]}):type==='res'?{name:'',foe:''}:type==='rew'?((()=>{ const r=id?S.shop.find(x=>x.id===id):null; return r?{name:r.name,icon:r.icon,price:r.price,cat:r.cat||'rest'}:{name:'',icon:'🎁',price:({rest:100,tavern:200,adv:800,gear:2500})[extra]||100,cat:extra||'rest'}; })()):type==='trophy'?Object.assign({name:'',icon:'🏆'},(S.trophies||{})[id]||{}):{}}; drawModal(); }
+function openModal(type,id,extra){ const et=type==='task'&&id?S.tasks.find(x=>x.id===id):null; if(type==='goal'){ const g=id?gFind(ymOf(mOff),id):null; M={type,id,d:g?{name:g.title,dir:g.dir||'',size:g.size||'m',subs:(g.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:'',size:'m',subs:[]}}; return drawModal(); } M={type,id,day:extra,d:type==='task'?(et?{name:et.name,dir:et.dir,diff:et.diff,day:et.day,subs:(et.subs||[]).map(z=>Object.assign({},z))}:{name:'',dir:S.dirs[0]?S.dirs[0].id:'none',diff:'medium',day:extra==='y'?addDay(today(),-1):(extra||today()),subs:[]}):type==='res'?{name:'',foe:''}:type==='rew'?((()=>{ const r=id?S.shop.find(x=>x.id===id):null; return r?{name:r.name,icon:r.icon,price:r.price,cat:r.cat||'rest'}:{name:'',icon:'🎁',price:({rest:100,tavern:200,adv:800,gear:2500})[extra]||100,cat:extra||'rest'}; })()):type==='trophy'?Object.assign({name:'',icon:'🏆'},(S.trophies||{})[id]||{}):{}}; drawModal(); }
 function closeModal(){ M=null; document.getElementById('modal').innerHTML=''; }
 function chip(f,v,l,cur,c){ return `<button class="chip ${cur===v?'on':''}" ${c?`style="--c:${c}"`:''} data-a="pick" data-f="${f}" data-v="${v}">${l}</button>`; }
 function drawModal(){ if(!M){ closeModal(); return; } const d=M.d; let h='';
   if(M.type==='reset'){ document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet" style="text-align:center"><div style="font-size:44px">🌅</div><h4>Начать новое странствие?</h4><div class="muted">Весь прогресс сотрётся: уровень, монеты, подвиги, задания, вехи и награды. Вернуть его будет нельзя.</div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn" data-a="mclose" style="flex:1">Отмена</button><button class="btn" data-a="doreset" style="flex:2;background:var(--bad);border-color:var(--bad);color:#1a0d0d;font-weight:700">Да, начать заново</button></div></div></div>`; return; }
   if(M.type==='win'){ const P=PROLOGUE; document.getElementById('modal').innerHTML=`<div class="modal" data-a="mbg"><div class="sheet win"><div class="wico">🏆</div><h4>Первая победа!</h4><div>Ты одолел Тень <b>${P.icon} ${P.name}</b>, которая шепчет «${P.voice}». Ты не стал ждать — ты начал.</div><div class="wrew">+${P.rew} 🪙 · ✨ Дар: <b>${P.dar}</b></div><div class="note">Дальше на пути ждут другие Тени. Ранить их могут только подвиги — законченные шаги, которые можно показать или проверить.</div><button class="btn main wide" data-a="mclose" style="margin-top:14px">В путь!</button></div></div>`; return; }
-  if(M.type==='task'){ h=`<h4>${M.id?'Задание':M.day?'Новое задание за вчера':'Новое задание на сегодня'}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${(()=>{ const x=S.dirs.find(z=>z.id===d.dir), P=x&&placeOf(x.name); return P?`<div class="note" style="margin:6px 0 0">${P.icon} ${P.name} — ${P.what}: ${P.hint}</div>`:''; })()}${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между шагами. Задание готово, когда отмечены все.</div>':''}`; }
+  if(M.type==='task'){ h=`<h4>${M.id?'Задание':d.day==='inbox'?'Новое дело в список':'Новое задание · '+dayLabel(d.day).toLowerCase()}</h4><input class="in" id="mName" placeholder="Что сделать?" maxlength="80" value="${esc(d.name)}"><label class="f">К чему относится</label><div class="chips">${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}${chip('none','none','Просто дело',d.dir)}</div>${(()=>{ const x=S.dirs.find(z=>z.id===d.dir), P=x&&placeOf(x.name); return P?`<div class="note" style="margin:6px 0 0">${P.icon} ${P.name} — ${P.what}: ${P.hint}</div>`:''; })()}${(()=>{ const t=today(), opts=['inbox',...(d.day&&d.day!=='inbox'&&d.day<t?[d.day]:[]),...[...Array(7)].map((_,i)=>addDay(t,i))]; if(d.day&&d.day!=='inbox'&&d.day>addDay(t,6)) opts.push(d.day); return `<label class="f">Когда</label><div class="chips">${opts.map(k=>chip('day',k,k==='inbox'?'📥 В список':dayLabel(k),d.day)).join('')}</div>`; })()}${d.dir!=='none'?`<label class="f">Сложность</label><div class="chips">${Object.entries(DIFF).map(([k,v])=>chip('diff',k,`${v.n} · +${v.xp}`,d.diff)).join('')}</div>`:'<div class="muted" style="margin-top:8px">Просто дело — как в ежедневнике, без опыта и монет.</div>'}<label class="f">Подзадачи · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать подзадачу">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Подзадача</button>${(d.subs||[]).length?'<div class="muted" style="margin-top:6px">Награда делится между шагами. Задание готово, когда отмечены все.</div>':''}`; }
   if(M.type==='goal'){ h=`<h4>${M.id?'Цель месяца':'Новая цель на месяц'}</h4><input class="in" id="mName" placeholder="Что должно быть готово к концу месяца?" maxlength="90" value="${esc(d.name)}"><label class="f">Место силы</label><div class="chips">${chip('dir','','Без места силы',d.dir)}${S.dirs.map(x=>chip('dir',x.id,esc(x.name),d.dir,x.color)).join('')}</div><label class="f">Размер</label><div class="chips">${Object.entries(GSIZE).map(([k,v])=>chip('size',k,`${v.n} · +${v.g} 🪙`,d.size)).join('')}</div><label class="f">Шаги · необязательно</label>${(d.subs||[]).map((z,i)=>`<div class="dirin"><input class="in" id="mSub${i}" maxlength="60" value="${esc(z.name)}" placeholder="Шаг ${i+1}"><button class="x" data-a="sdel" data-i="${i}" aria-label="Убрать шаг">×</button></div>`).join('')}<button class="btn sm" data-a="sadd" style="margin-top:8px">＋ Шаг</button>${M.id?'<button class="btn wide" data-a="gdel" style="margin-top:14px;color:var(--bad)">Удалить цель</button>':''}`; }
   if(M.type==='res'){ const dir=S.dirs.find(x=>x.id===M.id); h=`<h4>Подвиг: ${esc(dir.name)}</h4><div class="muted">Подвиг — законченный шаг, который можно показать или проверить: готово, выпущено, сделано. Не «поработал», а «сделал». Спроси себя: двигает ли это миссию?</div><input class="in" id="mName" placeholder="Что готово?" maxlength="80" value="${esc(d.name)}" style="margin-top:10px"><label class="f">Какую Тень ранил этот подвиг?</label><div class="chips">${chip('foe','','Никого',d.foe)}${Object.entries(FOES).map(([k,f])=>chip('foe',k,f.icon+' '+f.name,d.foe,f.color)).join('')}</div><div class="muted" style="margin-top:8px">+${RESULT.xp} опыта · +${RESULT.g} 🪙${d.foe?` · −${RESULT.dmg} HP Тени`:''}</div>`; }
   if(M.type==='rew'){ h=`<h4>${M.id?'Награда':'Своя награда'}</h4><label class="f">Что это?</label><input class="in" id="mName" maxlength="60" value="${esc(d.name)}" placeholder="Например: кофе в любимом месте"><div style="display:grid;grid-template-columns:80px 1fr;gap:10px"><div><label class="f">Значок</label><input class="in" id="mIcon" maxlength="4" value="${esc(d.icon)}"></div><div><label class="f">Цена в монетах</label><input class="in" id="mPrice" type="number" min="1" value="${d.price}"></div></div><label class="f">Раздел</label><div class="chips">${SHOP_CATS.map(c=>chip('cat',c.k,`${c.icon} ${c.name}`,d.cat)).join('')}</div><div class="note">${(SHOP_CATS.find(c=>c.k===d.cat)||SHOP_CATS[0]).sub}: обычно ${(SHOP_CATS.find(c=>c.k===d.cat)||SHOP_CATS[0]).range} 🪙</div>${M.id?'<button class="btn wide" data-a="delrew" style="margin-top:14px;color:var(--bad)">Удалить награду</button>':''}`; }
@@ -404,8 +443,8 @@ function sync(){ if(!M) return; const v=id=>{ const e=document.getElementById(id
   if(v('mName')!==undefined) M.d.name=v('mName'); (M.d.subs||[]).forEach((z,i)=>{ const x=v('mSub'+i); if(x!==undefined) z.name=x; }); if(v('mIcon')!==undefined) M.d.icon=v('mIcon'); if(v('mPrice')!==undefined) M.d.price=v('mPrice'); }
 function saveModal(){ sync(); const d=M.d, name=(d.name||'').trim();
   if(M.type==='task'){ if(!name) return toast('Напиши, что сделать'); const subs=(d.subs||[]).map(z=>({id:z.id||uid(),name:(z.name||'').trim(),done:!!z.done})).filter(z=>z.name);
-    if(M.id){ const t=S.tasks.find(x=>x.id===M.id); if(t){ if(t.done&&!(t.subs&&t.subs.length)) subs.forEach(z=>z.done=true); Object.assign(t,{name,dir:d.dir,diff:d.diff,subs}); if(subs.length) t.done=subs.every(z=>z.done); } }
-    else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:M.day==='y'?addDay(today(),-1):today(),done:false,subs}); }
+    if(M.id){ const t=S.tasks.find(x=>x.id===M.id); if(t){ if(t.done&&!(t.subs&&t.subs.length)) subs.forEach(z=>z.done=true); Object.assign(t,{name,dir:d.dir,diff:d.diff,subs}); if(!t.done&&d.day) t.day=d.day; if(subs.length) t.done=subs.every(z=>z.done); } }
+    else S.tasks.push({id:uid(),name,dir:d.dir,diff:d.diff,day:d.day||today(),done:false,subs}); }
   if(M.type==='goal'){ if(!name) return toast('Напиши цель'); const ym=ymOf(mOff); S.months=S.months||{}; const L=S.months[ym]=S.months[ym]||[]; const subs=(d.subs||[]).map(z=>({id:z.id||uid(),name:(z.name||'').trim(),done:!!z.done})).filter(z=>z.name);
     let g=M.id?L.find(x=>x.id===M.id):null; if(g){ if(g.done&&!(g.subs&&g.subs.length)) subs.forEach(z=>z.done=true); Object.assign(g,{title:name,dir:d.dir,size:d.size,subs}); if(subs.length) g.done=subs.every(z=>z.done); if(g.paid&&g.paid!==GSIZE[g.size].g&&gProg(g)>=1){ S.hero.gold=Math.max(0,S.hero.gold-g.paid); g.paid=0; } }
     else { g={id:uid(),title:name,dir:d.dir,size:d.size,subs,done:false,paid:0}; L.push(g); } gSettle(g); }
@@ -422,7 +461,7 @@ document.addEventListener('click',ev=>{
   if(a==='mbg'){ if(ev.target===b) closeModal(); return; }
   if(a==='tab'){ tab=id; render(); if(id==='path'){ requestAnimationFrame(()=>{ const h=document.getElementById('heroMark'); if(h){ const r=h.getBoundingClientRect(); window.scrollTo(0,Math.max(0,window.scrollY+r.top-window.innerHeight/2)); } }); } else window.scrollTo(0,0); return; }
   if(a==='stop') return openModal('stop',id);
-  if(a==='tog') return toggleTask(id);
+  if(a==='tog'){ const t=S.tasks.find(x=>x.id===id); if(t&&t.day==='inbox'&&!t.done) t.day=today(); return toggleTask(id); }
   if(a==='del'){ const t=S.tasks.find(x=>x.id===id); if(t){ const e=earnedOf(t); unpayTask(t,e.xp,e.g); } S.tasks=S.tasks.filter(x=>x.id!==id); return commit(); }
   if(a==='edit-task') return openModal('task',id);
   if(a==='stog') return toggleSub(b.dataset.t,b.dataset.s);
@@ -434,6 +473,9 @@ document.addEventListener('click',ev=>{
   if(a==='gdel'){ const ym=ymOf(mOff), g=gFind(ym,M.id); if(g&&g.paid) S.hero.gold=Math.max(0,S.hero.gold-g.paid); S.months[ym]=(S.months[ym]||[]).filter(x=>x.id!==M.id); closeModal(); return commit(); }
   if(a==='gdone'){ const g=gFind(ymOf(mOff),id); if(!g) return; g.done=!g.done; gSettle(g); return commit(); }
   if(a==='gsub'){ const g=gFind(ymOf(mOff),id); if(!g) return; const z=g.subs.find(x=>x.id===b.dataset.s); z.done=!z.done; g.done=g.subs.every(x=>x.done); gSettle(g); return commit(); }
+  if(a==='pmode'){ planMode=id; return render(); }
+  if(a==='wnav'){ wOff=id==='0'?0:wOff+(+id); return render(); }
+  if(a==='qadd'){ const e=document.getElementById('qIn'), v=(e&&e.value||'').trim(); if(!v) return; S.tasks.push({id:uid(),name:v,dir:'none',diff:'medium',day:'inbox',done:false,subs:[]}); commit(); const n=document.getElementById('qIn'); n&&n.focus(); return; }
   if(a==='mnav'){ mOff=id==='0'?0:mOff+(+id); return render(); }
   if(a==='res') return openModal('res',id);
   if(a==='newrew') return openModal('rew',null,id);
@@ -457,7 +499,7 @@ document.addEventListener('click',ev=>{
     S.mission=window._om.trim(); S.dirs=clean.slice(0,4).map((n,i)=>({id:uid(),name:n,color:COLORS[i]})); S.onboarded=true; S.prologue={d:today()}; S.hero.gold+=PROLOGUE.rew; haptic(); save(); render(); M={type:'win',d:{}}; return drawModal();
   }
 });
-document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&M&&ev.target.tagName==='INPUT'){ ev.preventDefault(); saveModal(); } });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&M&&ev.target.tagName==='INPUT'){ ev.preventDefault(); saveModal(); } else if(ev.key==='Enter'&&ev.target.id==='qIn'){ ev.preventDefault(); const b=document.querySelector('[data-a=qadd]'); b&&b.click(); } });
 
 /* ---------- start ---------- */
 render();
